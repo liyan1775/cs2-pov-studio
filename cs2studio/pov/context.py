@@ -21,7 +21,7 @@ MAP_TERMS = {
         "mid 为中路，long 为长廊，water 为水下。单说 long 时根据队友所指方向判断，拿不准就保留原词。"
     ),
     "nuke": (
-        "outside / yard 为外场，ramp 为铁板，hut 为黄房，red / red box 为外场红箱。"
+        "main / mini 为正门（勿译作主路、主道、主楼或中路），outside / yard 为外场，ramp 为铁板，hut 为黄房，red / red box 为外场红箱。"
         "connector / con 为连接，secret 为外场下 K1 的通路，vents 为管道，heaven 为 A 点三楼。"
         "B 点 single / decon 一侧的单门叫死门；A 点 squeaky 是铁门。听到 door 先分楼层。"
     ),

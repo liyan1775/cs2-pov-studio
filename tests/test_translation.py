@@ -465,3 +465,9 @@ def test_capacity_cli_packs_only_untranslated_audio(bundle, monkeypatch, capsys)
     brief = read_json(next(bundle.glob("agent-audio-*/listening_brief.json")))
     assert [c["cue_id"] for c in brief["clips"]] == ["c002"]
     assert read_json(bundle / "script.json")["cues"][0]["raw_text"] == "Hold."
+
+
+def test_nuke_glossary_locks_main_as_zhengmen():
+    from cs2studio.pov.context import glossary
+    terms = glossary("de_nuke")
+    assert "main / mini 为正门" in terms and "勿译作主路" in terms
