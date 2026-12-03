@@ -171,6 +171,16 @@ def test_post_replay_respects_replay_audio_offset_and_tail(films, tmp_path):
     assert abs(pcm[round(3.40*48000):round(3.55*48000)]).max() > .05
 
 
+def test_native_1080p_post_replay_preserves_movie_dimensions_and_timebase(tmp_path):
+    # Two actual frames on each side of the 21-frame transition.
+    clip, out = tmp_path/"source.mp4", tmp_path/"post.mp4"
+    ffmpeg("-f", "lavfi", "-i", "color=navy:s=1920x1080:r=60", "-frames:v","2", clip)
+    compose_hook(clip, clip, "post-replay", None, None, out)
+    probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height,nb_frames,time_base", "-of", "json", out]))
+    assert probe["streams"] == [dict(width=1920, height=1080, nb_frames="25", time_base="1/60000")]
+
+
 def test_replay_voice_overlaps_keep_pitch_and_exclude_other_team(tmp_path):
     from cs2studio.pov.replay_voice import replay_clock, write_replay_voice
     from cs2studio.storage import write_json
@@ -178,7 +188,8 @@ def test_replay_voice_overlaps_keep_pitch_and_exclude_other_team(tmp_path):
     tracks, cues = [], []
     speakers = ("1", "2", "3", "4")
     for player, tone in zip(speakers, (500, 1000, 1500, 2000)):
-        uid = "u" + player
+        # An enemy's compact track can use the same local utterance ID and start first.
+        uid = "u1" if player == "4" else "u" + player
         filename = f"{player}.wav"
         with wave.open(str(tmp_path/filename), "wb") as wav:
             wav.setparams((1, 2, rate, 0, "NONE", "not compressed"))
@@ -188,6 +199,8 @@ def test_replay_voice_overlaps_keep_pitch_and_exclude_other_team(tmp_path):
         team = "CT" if player == "4" else "T"
         u = dict(utt_id=uid, steamid=player, team=team, round_num=1, match_start_sec=10.75,
                  match_end_sec=11.35, wav_start_sec=.25, wav_end_sec=.85)
+        if player == "4":
+            u["match_start_sec"] -= .02
         tracks.append(dict(steamid=player, display_name=player, wav_path=filename, utterances=[u]))
         cues.append(dict(**u, keep=player != "3", offset_sec=.15))
     write_json(tmp_path/"match.json", dict(match_id="x", players=[dict(steamid=s,display_name=s) for s in speakers]))
@@ -196,24 +209,26 @@ def test_replay_voice_overlaps_keep_pitch_and_exclude_other_team(tmp_path):
     write_json(tmp_path/"voice_manifest.json", dict(tracks=tracks))
     output = tmp_path / "stem.wav"
     clock = replay_clock(tmp_path, start=10., speed=1.5)
-    assert write_replay_voice(clock, 90, output)
+    timings = write_replay_voice(clock, 90, output)
+    assert set(timings) == {"u1", "u2"}
+    assert timings["u1"]["replay_start_sec"] == pytest.approx(11.)
+    assert timings["u1"]["replay_end_sec"] == pytest.approx(11.75)
     with wave.open(str(output), "rb") as wav:
         samples = np.frombuffer(wav.readframes(wav.getnframes()), "<i2") / 32768.
-    assert np.max(abs(samples[:round(.60*rate)])) == 0
+    assert np.max(abs(samples[:round((2/3)*rate)])) == 0
     assert .78 < np.max(abs(samples)) < .851
     # Frequencies and duration stay natural even though trigger times are /1.5.
     middle = samples[round(.69*rate):round(1.09*rate)]
     power = abs(np.fft.rfft(middle))
     assert power[200] > 1000 and power[400] > 1000
     assert power[600] < .25*power[200] and power[800] < .25*power[400]
-    assert np.max(abs(samples[round(1.10*rate):])) == 0
-    # At 1.5x a cue triggered 300 match-ms before frame 0 has already played
-    # 200 real-ms of its 500 ms waveform. Preserve the remaining 300 ms.
+    assert np.max(abs(samples[round((7/6)*rate):])) == 0
+    # At 1.5x a cue triggered 200 match-ms before frame 0 retains 367 real-ms.
     assert write_replay_voice(replay_clock(tmp_path, start=11.2, speed=1.5), 60, output)
     with wave.open(str(output), "rb") as wav:
         tail = np.frombuffer(wav.readframes(wav.getnframes()), "<i2")
     assert max(abs(tail[round(.28*rate):round(.29*rate)])) > 10000
-    assert max(abs(tail[round(.30*rate):])) == 0
+    assert max(abs(tail[round((11/30)*rate):])) == 0
     for bad in (0, float("nan"), -1):
         with pytest.raises(ValueError):
             replay_clock(tmp_path, start=10., speed=bad)
@@ -263,7 +278,7 @@ def test_real_nuke_line_starts_on_replay_caption_frame(films, tmp_path, delayed_
                "-c:v", "copy", "-c:a", "alac", delayed)
         replay = delayed
     timing = tmp_path/"export_meta.json"
-    write_json(timing, dict(match_start_sec=cue["match_start_sec"]-.5, playback_speed=1.5,
+    write_json(timing, dict(match_start_sec=cue["match_start_sec"]+edge/24000-.5, playback_speed=1.5,
                              match_id=read_json(bundle/"match.json")["match_id"]))
     cli = argparse.ArgumentParser()
     register_compose(cli.add_subparsers())

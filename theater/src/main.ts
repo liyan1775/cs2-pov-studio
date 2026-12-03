@@ -1,6 +1,8 @@
 import './style.css'
 import { loadFolder,loadSample } from './bundle'
-import { VoiceMixer } from './audio'
+import { roundAudio, VoiceMixer } from './audio'
+import { cueStart, cueEnd, kept } from './cue-timing'
+import { checkCleanCaption } from './clean-captions'
 import { Radar, type RadarOptions } from './radar'
 import { startRecording,saveRecording,type Recording } from './export'
 import { Intel,hasAudit } from './intel'
@@ -32,6 +34,7 @@ function playState(){
   el('hero-play').innerHTML=icon(playing?'pause':'play')+'<span>'+(playing?'暂停回合':'播放回合')+'</span>'
 }
 function seek(time:number,audit?:Cue){
+  radar.seek()
   stop();sec=Math.max(round.start_sec,Math.min(playbackEnd,time));locked=audit
   if(audit){
     radar.resetView()
@@ -75,12 +78,17 @@ function paint(now:number){
     }
     const listen=select('listen').value
     mixer.sync(sec,playing,rate,round.round_num,listen)
-    const active=intel.cues.filter(c=>c.keep!==false&&c.match_start_sec<=sec&&sec<c.match_end_sec)
+    const active=intel.cues.filter(c=>kept(c)&&cueStart(c)<=sec&&sec<cueEnd(c))
     const audible=(id:string,team:string)=>listen==='all'||listen===id||listen===team
     const spoken=playing&&!muted?utterances.filter(u=>u.match_start_sec<=sec&&sec<u.match_end_sec&&audible(u.steamid,u.team)).map(u=>u.steamid):[]
     const hook=intel.update(sec,active.at(-1),locked)
-    const targets=(locked as (Cue & {evidence_steamids?:string[]})|undefined)?.evidence_steamids
-    const positions=radar.draw(sec,{camera,layer:select('floor').value as RadarOptions['layer'],focus:targets?.[0]||focus,follow:follow?focus:undefined,cues:active,speaking:spoken,hook,audit:locked||active.find(hasAudit)})
+    const positions=radar.draw(sec,{camera,layer:select('floor').value as RadarOptions['layer'],focus,follow:follow?focus:undefined,cues:active,speaking:spoken,hook,audit:locked||active.find(hasAudit)})
+    if(recording){
+      try{radar.visibleCaptions.forEach(checkCleanCaption)}
+      catch(error){
+        recording.cancel();recording=undefined;stop();restoreClip();report(error);return
+      }
+    }
     if(lastUi<0||now-lastUi>80){lastUi=now;input('scrub').value=String(rel(sec));el('elapsed').textContent=preciseClock(rel(sec));input('scrub').style.setProperty('--progress',(rel(sec)/Math.max(.001,roundLength())*100)+'%')
       hud(positions);if(recording)el('export').textContent='取消录制 · '+Math.ceil(stopAt-sec)+'s'
     }
@@ -98,7 +106,7 @@ function makeTimeline(){
     return active.length?Math.max(3,Math.min(15,Math.round(19+Math.max(...active.map(u=>u.rms_db||-20))*.35))):2
   })
   el('timeline-bg').innerHTML=heights.map(h=>'<i style="height:'+h+'px"></i>').join('')
-  const markers=[...intel.hooks.map(h=>({time:h.match_start_sec,title:h.title,audit:undefined as Cue|undefined})),...intel.audits.map(c=>({time:c.match_start_sec,title:c.fact_check!.claim,audit:c}))]
+  const markers=[...intel.hooks.map(h=>({time:h.match_start_sec,title:h.title,audit:undefined as Cue|undefined})),...intel.audits.map(c=>({time:cueStart(c),title:c.fact_check!.claim,audit:c}))]
   el('markers').replaceChildren(...markers.map(m=>{
     const b=document.createElement('button');b.className='marker'+(m.audit?' audit-pin':'')
     b.style.left=Math.min(100,Math.max(0,rel(m.time)/length*100))+'%';b.title=clock(rel(m.time))+' '+m.title;b.ariaLabel=b.title
@@ -112,13 +120,13 @@ function applyRound(r:Round){
   playbackEnd=Math.max(r.end_sec,official)
   for(const frame of bundle.frames)if(frame.round_num===r.round_num)playbackEnd=Math.max(playbackEnd,frame.sec)
   for(const event of bundle.events)if(event.round_num===r.round_num)playbackEnd=Math.max(playbackEnd,event.sec)
-  for(const cue of bundle.cues)if(cue.round_num===r.round_num)playbackEnd=Math.max(playbackEnd,cue.match_end_sec)
+  for(const cue of bundle.cues)if(cue.round_num===r.round_num&&kept(cue))playbackEnd=Math.max(playbackEnd,cueEnd(cue))
   for(const hook of bundle.hooks)if(hook.round_num===r.round_num)playbackEnd=Math.max(playbackEnd,hook.match_end_sec)
   const next=bundle.rounds[bundle.rounds.indexOf(r)+1]
   if(next)playbackEnd=Math.min(playbackEnd,next.start_sec)
   seek(r.start_sec);radar.setRound(r.round_num);radar.resetView()
   select('round').value=String(r.round_num);intel.setRound(bundle,r)
-  utterances=bundle.tracks.flatMap(t=>t.utterances.filter(u=>u.round_num===r.round_num))
+  utterances=roundAudio(bundle,r.round_num).flatMap(group=>group.utterances)
   input('scrub').max=String(roundLength());el('duration').textContent=clock(roundLength())
   el('score').innerHTML='<b>T '+esc(r.score_t_before)+'</b>　:　<b>'+esc(r.score_ct_before)+' CT</b>'
   setFocus(bundle.focusSteamid||intel.cues.find(c=>c.keep!==false)?.steamid||r.t_team_players?.[0]||bundle.match.players[0]?.steamid||'',false)
@@ -227,6 +235,7 @@ el('record').onclick=async()=>{
     await mixer.unlock();await mixer.prepare(round.round_num);if(!dialog.open)return
     clipBefore={time:sec,rate,audit:locked};seek(round.start_sec+a);rate=1;stopAt=round.start_sec+b
     paint(performance.now())
+    radar.visibleCaptions.forEach(checkCleanCaption)
     recording=startRecording(canvas,mixer.stream);lockControls(true);dialog.close()
     anchor=sec;wall=performance.now();playing=true;playState()
     announce('正在实时录制，请保持影院在前台。')

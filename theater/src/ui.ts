@@ -30,4 +30,4 @@ export const preciseClock=(n:number)=>clock(n)+'.'+String(Math.floor(Math.max(0,
 export const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
 export function verdict(v:string){if(/^(accurate|correct|confirmed)$/i.test(v))return ['accurate','准确'];if(/exaggerat|partial|overstat|deviat/i.test(v))return ['exaggerated','夸张偏差'];if(/false|fatal|wrong|inaccurate|incorrect|misleading|contradict/i.test(v))return ['false','致命误报'];return ['unknown','待核实']}
 export function announce(message:string){const box=el('notice');box.textContent=message;box.hidden=!message}
-document.querySelectorAll<HTMLElement>('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon!))
+globalThis.document?.querySelectorAll<HTMLElement>('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon!))

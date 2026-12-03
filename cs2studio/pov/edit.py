@@ -3,6 +3,8 @@ import math
 from pathlib import Path
 
 from cs2studio.storage import read_json, write_json
+from .review_guard import flag_placeholders
+from .translate import publish_comms
 
 
 def patch(path: Path, cue_id=None, zh=None, keep=None, offset=None, hook=None, raw=None):
@@ -42,10 +44,12 @@ def patch(path: Path, cue_id=None, zh=None, keep=None, offset=None, hook=None, r
             if not math.isfinite(offset):
                 raise ValueError("Offset must be finite.")
             cue["offset_sec"] = offset
+        cue.update(flag_placeholders(cue))
     if hook is not None:
         if hook != "none" and not any(h["hook_id"] == hook for h in script.get("hooks", [])):
             raise ValueError(f"Unknown hook {hook}")
         script["selected_hook"] = None if hook == "none" else hook
         script["hook_edited"] = True
     write_json(path, script)
+    publish_comms(path.parent, script)
     return path

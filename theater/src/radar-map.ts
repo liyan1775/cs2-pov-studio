@@ -7,18 +7,18 @@ export interface MapSpec {
   scale: number;
   bounds: [number, number, number, number];
   cutoff?: number;
-  sites?: [string, number, number][];
+  sites?: [string, number, number, ('upper'|'lower')?][];
 }
 
 export const maps: Record<string, MapSpec> = {
-  de_mirage: {x:-3230, y:1713, scale:5, bounds:[104,150,990,880], sites:[['B',235,285], ['A',556,779]]},
-  de_dust2: {x:-2476, y:3239, scale:4.4, bounds:[50,15,975,1005]},
+  de_mirage: {x:-3230, y:1713, scale:5, bounds:[104,150,990,880], sites:[['B',235,285], ['A',556,779], ['超市',263,450], ['B二楼',341,195]]},
+  de_dust2: {x:-2476, y:3239, scale:4.4, bounds:[50,15,975,1005], sites:[['B',209,135],['A',818,170]]},
   de_anubis: {x:-2796, y:3328, scale:5.22, bounds:[154,28,885,985], sites:[['B',335,505], ['A',766,271]]},
-  de_inferno: {x:-2087, y:3870, scale:4.9, bounds:[70,66,973,949]},
-  de_nuke: {x:-3453, y:2887, scale:7, cutoff:-495, bounds:[55,265,1010,790]},
-  de_ancient: {x:-2953, y:2164, scale:5, bounds:[128,77,873,937]},
-  de_vertigo: {x:-3168, y:1762, scale:4, cutoff:11700, bounds:[117,145,818,866]},
-  de_train: {x:-2308, y:2078, scale:4.082077, cutoff:-50, bounds:[29,69,1006,955]},
+  de_inferno: {x:-2087, y:3870, scale:4.9, bounds:[70,66,973,949], sites:[['B',492,218],['A',826,691]]},
+  de_nuke: {x:-3453, y:2887, scale:7, cutoff:-495, bounds:[55,265,1010,790], sites:[['A',590,548,'upper'],['B',606,568,'lower'],['黄房',547,549,'upper'],['铁板',575,373,'upper']]},
+  de_ancient: {x:-2953, y:2164, scale:5, bounds:[128,77,873,937], sites:[['A',297,287],['B',779,402]]},
+  de_vertigo: {x:-3168, y:1762, scale:4, cutoff:11700, bounds:[117,145,818,866], sites:[['B',242,290,'upper'],['A',717,625,'upper']]},
+  de_train: {x:-2308, y:2078, scale:4.082077, cutoff:-50, bounds:[29,69,1006,955], sites:[['A',663,509],['B',782,852]]},
 };
 
 export function project(spec: MapSpec, x: number, y: number): [number, number] {
@@ -144,8 +144,6 @@ function architecture(shape:Architecture,key:string){
       g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();g.stroke();
       g.strokeStyle='#253d4c';g.lineWidth=.35;g.beginPath();g.arc(x,y,r-1.25,0,2*Math.PI);g.stroke();
     }
-    g.fillStyle='#c0c6b575';g.font='bold 8px sans-serif';g.textAlign='center';g.textBaseline='middle';
-    g.fillText('A',587,476);
   }
   return layer;
 }

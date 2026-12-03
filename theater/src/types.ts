@@ -29,7 +29,7 @@ export interface Round {
   end_tick: number
   official_end_tick: number
   start_sec: number
-  freeze_end_sec: number
+  freeze_end_sec?: number | null
   end_sec: number
   score_ct_before: number
   score_t_before: number
@@ -126,6 +126,13 @@ export interface Cue {
   zh_text: string
   confidence: string
   keep: boolean
+  human_keep?: boolean
+  offset_sec?: number
+  active_dur?: number
+  replay_start_sec?: number
+  replay_end_sec?: number
+  evidence_steamids?: string[]
+  en_text?: string
   importance: string
   tactical_note: string
   fact_check?: FactCheck | null

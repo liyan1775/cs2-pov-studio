@@ -5,7 +5,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createServer} from 'node:http'
 const root=fileURLToPath(new URL('../',import.meta.url))
-const dist=path.join(root,'dist'),work=path.join(root,'.work'),evidence=path.join(root,'verification')
+const dist=path.join(root,'dist'),work=path.join(root,'.work'),evidence=process.env.THEATER_VERIFICATION_DIR||path.join(root,'verification')
 await fs.access(path.join(dist,'index.html'))
 await fs.mkdir(work,{recursive:true});await fs.mkdir(evidence,{recursive:true})
 const temp=await fs.mkdtemp(path.join(work,'browser-test-'))
@@ -70,6 +70,26 @@ try{
   await page.click('#record')
   const clip=await download;const output=path.join(evidence,'mirage-audit.webm');await clip.saveAs(output)
   assert.ok((await fs.stat(output)).size>12000)
+  // An old public bundle may have partial English despite a high-confidence translation.
+  // Exercise the normal WebM export, including a bad line which begins mid-recording.
+  const legacy=await ctx.newPage()
+  await legacy.route('**/samples/mirage/comms_enriched.json',async route=>{
+    const response=await route.fetch()
+    const body=await response.json()
+    body.cues.find(c=>c.cue_id==='c002').en_text='Flash [...]'
+    await route.fulfill({json:body})
+  })
+  let badDownloads=0
+  legacy.on('download',()=>badDownloads++)
+  await legacy.goto(url)
+  await legacy.waitForSelector('#roster .player')
+  await legacy.click('#export')
+  await legacy.fill('#clip-start','1.8');await legacy.fill('#clip-end','4.5')
+  await legacy.click('#record')
+  await legacy.waitForFunction(()=>document.querySelector('#notice').textContent.includes('c002'))
+  assert.equal(badDownloads,0)
+  assert.equal(await legacy.locator('#play').isEnabled(),true)
+  await legacy.close()
   await page.selectOption('#sample','mirage');await page.waitForFunction(()=>document.querySelector('#source-tag').textContent==='示例战局')
   await page.setViewportSize({width:390,height:844})
   await page.screenshot({path:path.join(evidence,'04-mobile.png')})

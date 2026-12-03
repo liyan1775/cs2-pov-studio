@@ -1,10 +1,13 @@
 import type { Bundle, Cue, Frame, Hook, MatchEvent, Position } from './types';
-import {Director, type CaptionCue} from './director';
+import {Director} from './director';
 import {drawBroadcastHUD} from './broadcast';
 import {replayCaptions,replayKill,replayTrails} from './replay-overlay';
-import { drawPlate, preparePlate, lastAt, maps, project, sample, unknownMap, type MapSpec } from './radar-map';
+import { drawPlate, preparePlate, maps, project, sample, unknownMap } from './radar-map';
 import { bombMark, cooperation, eventMark, hasGunTrace, player, type Point } from './radar-marks';
-import { drawAudit, drawLabels, type Marker, type Rect } from './radar-labels';
+import { drawAudit, drawLabels, type Marker, type Rect,type LabelMemory } from './radar-labels';
+import {buildCaptionSchedule,captionSlotsAt,cueStart,cueEnd,kept} from './cue-timing';
+import {roundClock} from './round-clock';
+import {FloorSelection,battleFloor,ongoingDefuse,radarUnits,recentEvents,spreadMarkers} from './radar-state';
 
 export interface RadarOptions {
   camera?:'director'|'overview';
@@ -18,8 +21,6 @@ export interface RadarOptions {
   hook?:Hook|null;
   speaking?:string[];
 }
-
-const eventSec=(e:MatchEvent)=>e.sec;
 
 /** The stage and MediaRecorder both use this canvas, including captions and audits. */
 export class Radar {
@@ -44,6 +45,13 @@ export class Radar {
   private lastSize:Point=[0,0];
   private grid?:HTMLCanvasElement;
   private readonly cleanup=new AbortController();
+  private labelMemory:LabelMemory=new Map();
+  private floors=new FloorSelection();
+  private lastSec?:number;
+  private captionSpeed?:number;
+  private schedule:ReturnType<typeof buildCaptionSchedule>=[[],[]];
+  private displayed:Cue[]=[];
+  get visibleCaptions():ReadonlyArray<Cue>{return this.displayed;}
 
   constructor(canvas:HTMLCanvasElement) {
     this.canvas=canvas;
@@ -91,6 +99,7 @@ export class Radar {
     this.frames=this.bundle.frames.filter(f=>f.round_num===roundNum);
     this.events=this.bundle.events.filter(e=>e.round_num===roundNum);
     this.cues=this.bundle.cues.filter(c=>c.round_num===roundNum);
+    this.seek();this.captionSpeed=undefined;
     const r=this.bundle.rounds.find(r=>r.round_num===roundNum);
     this.director=new Director(this.frames,this.cues,this.events,this.bundle.hooks.filter(h=>h.round_num===roundNum),this.bundle,this.spec);
     this.numbers.clear();
@@ -106,6 +115,7 @@ export class Radar {
     await Promise.all(jobs);
   }
   resetView(){this.zoom=1;this.pan=[0,0];}
+  seek(){this.labelMemory.clear();this.floors=new FloorSelection();this.lastSec=undefined;this.displayed=[];}
   zoomBy(factor:number){this.zoom=Math.min(5,Math.max(.65,this.zoom*factor));}
   destroy(){this.cleanup.abort();}
 
@@ -137,27 +147,44 @@ export class Radar {
   }
   draw(sec:number,options:RadarOptions={}):Position[] {
     const c=this.canvas,g=this.g,w=c.clientWidth,h=c.clientHeight;
+    this.displayed=[];
     if(!w || !h || !this.director)return [];
+    if(this.lastSec!==undefined&&(sec<this.lastSec||sec-this.lastSec>1))this.seek();
+    this.lastSec=sec;
     this.prepare(w,h,Math.min(2,window.devicePixelRatio||1));
     const outputMode=options.mode??'web',replay=outputMode==='replay';
     const mode=replay?'fullscreen':outputMode,direct=options.camera!=='overview';
     const spec=this.spec,state=sample(this.frames,sec);
     const audit=options.audit?.fact_check?.verdict==='not_applicable'?null:options.audit;
-    const followed=state.players.find(p=>p.steamid===options.follow);
+    const speed=options.speed??1;
+    if(replay&&this.captionSpeed!==speed){
+      this.schedule=buildCaptionSchedule(this.cues,speed);this.captionSpeed=speed;
+    }
+    const slots=replay?captionSlotsAt(this.schedule,sec):[];
+    const audible=outputMode==='web'?options.speaking??[]:[];
+    const active=options.cues??this.cues.filter(c=>cueStart(c)<=sec&&sec<cueEnd(c));
+    const cues=replay?slots.filter((c):c is Cue=>!!c):active.filter(c=>kept(c)&&
+      (c.zh_text?.trim()||c.raw_text?.trim()||c.en_text?.trim()||audible.includes(c.steamid)));
+    const speaking=new Set([...cues.map(c=>c.steamid),...audible]);
+    const history=recentEvents(this.events,sec);
+    const units=radarUnits(state.players,history,sec);
+    const followed=units.corrected.find(p=>p.alive&&p.steamid===options.follow);
     this.follow=Boolean(followed);
-    const selected=followed?.steamid??options.focus;
-    const scene=this.director.scene(sec,state.players,selected,audit);
-    const subject=state.players.find(p=>p.steamid===(followed?.steamid??scene.subject??selected));
+    const selected=followed?.steamid??options.focus??this.bundle?.focusSteamid;
+    const scene=this.director.scene(sec,units.corrected,selected,audit,speaking);
+    const anchor=followed??units.corrected.find(p=>p.alive&&p.steamid===selected);
     const floor=options.layer??'auto';
-    const lower=spec.cutoff!==undefined&&(floor==='lower'||(floor==='auto'&&!!subject&&subject.z<spec.cutoff));
+    const lower=spec.cutoff!==undefined&&(floor==='lower'||floor==='auto'&&this.floors.choose(
+      anchor?anchor.z<spec.cutoff:battleFloor(units.corrected,history,spec.cutoff,sec),sec));
     const onFloor=(z:number)=>spec.cutoff===undefined||(z<spec.cutoff)===lower;
     const [l,t,r,b]=spec.bounds,viewH=h;
     const fit=Math.min((w-32)/(r-l),(viewH-22)/(b-t));
-    const shot=direct?this.director.camera(sec,selected,w,viewH,fit):{x:(l+r)/2,y:(t+b)/2,zoom:1};
+    const centerY=replay?.45:direct?.53:.5;
+    const shot=direct?this.director.camera(sec,selected,w,viewH,fit,centerY):{x:(l+r)/2,y:(t+b)/2,zoom:1};
     const center=followed?project(spec,followed.x,followed.y):[shot.x,shot.y];
     this.scale=fit*(followed?2.35:shot.zoom)*this.zoom;
     const ox=w/2-center[0]*this.scale+(followed?0:this.pan[0]);
-    const oy=viewH*(replay?.45:direct?.53:.5)-center[1]*this.scale+(followed?0:this.pan[1]);
+    const oy=viewH*centerY-center[1]*this.scale+(followed?0:this.pan[1]);
     const screen=(x:number,y:number):Point=>{
       const [mx,my]=project(spec,x,y);
       return [mx*this.scale+ox,my*this.scale+oy];
@@ -169,100 +196,70 @@ export class Radar {
       drawPlate(g,this.focusMap+(lower?'':'_lower'));g.restore();
     }
     drawPlate(g,key);g.restore();
-    if(spec.sites)for(const [label,mx,my] of spec.sites){
-      g.save();g.textAlign='center';g.textBaseline='middle';g.font='700 '+(direct?30:19)+'px sans-serif';
-      g.fillStyle='#e9d8a966';g.fillText(label,mx*this.scale+ox,my*this.scale+oy);g.restore();
+    const reserved:Rect[]=[];
+    for(const [label,mx,my,deck] of spec.sites??[]){
+      if(deck&&deck!==(lower?'lower':'upper'))continue;
+      const x=mx*this.scale+ox,y=my*this.scale+oy;
+      const size=label==='A'||label==='B'?(direct?24:18):(direct?15:12);
+      g.save();g.textAlign='center';g.textBaseline='middle';g.font='700 '+size+'px sans-serif';
+      const width=g.measureText(label).width;
+      g.fillStyle='#e9d8a98c';g.fillText(label,x,y);g.restore();
+      reserved.push({x:x-width/2-2,y:y-size/2-2,w:width+4,h:size+4});
     }
-    const routes=replay?replayTrails(g,this.frames,state.players,sec,scene.roles,screen):undefined;
-    const history=this.events.slice(Math.max(0,lastAt(this.events,sec-19,eventSec)),lastAt(this.events,sec,eventSec)+1);
-    const injuries=new Map<string,number>(),deaths=new Map<string,MatchEvent>();
+    const routes=replay?replayTrails(g,this.frames,units.corrected,sec,scene.roles,screen,this.focusMap):undefined;
+    const round=this.bundle?.rounds.find(r=>r.round_num===this.roundNo);
+    const paintEvent=(e:MatchEvent)=>eventMark(g,e,sec,screen,this.scale/spec.scale,units.corrected,onFloor,replay);
     for(const e of history){
-      if(e.victim_steamid && e.type==='hurt')injuries.set(e.victim_steamid,sec-e.sec);
-      if(e.victim_steamid && e.type==='kill')deaths.set(e.victim_steamid,e);
-      eventMark(g,e,sec,screen,this.scale/spec.scale,state.players,onFloor,replay);
+      if(e.type!=='kill'&&ongoingDefuse(e,history,sec,round?.end_sec))paintEvent(e);
     }
-    let markers:Marker[]=state.players.map((original,i)=>{
-      const death=deaths.get(original.steamid);
-      let p=original;
-      // Apply the tick-accurate kill before the next 4 Hz state sample arrives.
-      if(death&&original.alive){
-        const xyz=death.victim_pos??[p.x,p.y,p.z];
-        p={...p,alive:false,hp:0,x:xyz[0],y:xyz[1],z:xyz[2]};
-      }
-      const role=scene.roles.get(p.steamid);
-      const deck=spec.cutoff!==undefined?
-        (p.z<spec.cutoff?'lower':p.place==='HutRoof'?'roof':'upper'):undefined;
+    const markers:Marker[]=units.visible.map((p,i)=>{
+      const death=units.deaths.get(p.steamid);
       return {p,point:screen(p.x,p.y),name:this.names.get(p.steamid)??p.steamid,number:this.numbers.get(p.steamid)??i+1,
-        role,floor:deck,route:routes?.get(p.steamid),ghost:!onFloor(p.z),reported:!!scene.decision&&sec>=scene.decision.match_start_sec&&scene.decision.steamid===p.steamid,
-        damageAge:injuries.get(p.steamid),deathAge:death?sec-death.sec:undefined};
+        role:scene.roles.get(p.steamid),map:this.focusMap,floor:spec.cutoff===undefined?undefined:p.z<spec.cutoff?'lower':'upper',
+        route:routes?.get(p.steamid),ghost:!onFloor(p.z),reported:scene.links.some(l=>l.kind==='call'&&l.from===p.steamid),
+        damageAge:units.injuries.get(p.steamid),deathAge:death?sec-death.sec:undefined};
     });
-    const core=markers.filter(m=>m.role);
-    if(mode!=='web'&&core.length)markers=core;
-    markers=markers.filter(m=>mode==='web'||m.p.alive||m.deathAge!==undefined);
-    // Closely stacked foreground tokens retain their true ground contact via fine tethers.
-    const occupied:Point[]=[];
-    for(const m of core){
-      if(!m.p.alive)continue;
-      const truePoint=m.point,diameter=mode==='fullscreen'?34:mode==='pip'?21:24;
-      let best=truePoint,distance=0;
-      if(occupied.some(q=>Math.hypot(q[0]-truePoint[0],q[1]-truePoint[1])<diameter)){
-        for(let i=0;i<12;i++){
-          const angle=i*Math.PI/6;
-          const test:Point=[truePoint[0]+Math.cos(angle)*diameter*.7,truePoint[1]+Math.sin(angle)*diameter*.7];
-          const gap=Math.min(...occupied.map(q=>Math.hypot(q[0]-test[0],q[1]-test[1])));
-          if(gap>distance){best=test;distance=gap;}
-        }
-        m.point=best;g.save();g.strokeStyle='#d0dcde94';g.lineWidth=1;
-        g.beginPath();g.moveTo(...truePoint);g.lineTo(...best);g.stroke();g.fillStyle='#b5c8ca';
-        g.fillRect(truePoint[0]-1.4,truePoint[1]-1.4,2.8,2.8);g.restore();
-      }
-      occupied.push(best);
-    }
+    spreadMarkers(g,markers,mode);
     for(const link of scene.links){
       const from=markers.find(m=>m.p.steamid===link.from),to=markers.find(m=>m.p.steamid===link.to);
       if(from&&to&&from.p.alive&&to.p.alive)cooperation(g,from.point,to.point,sec,link.kind,mode);
     }
-    const cues=options.cues??this.cues.filter(c=>c.keep!==false&&c.match_start_sec<=sec&&sec<c.match_end_sec);
-    const speaking=new Set(options.speaking??cues.map(c=>c.steamid));
-    const evidence=new Set<string>((audit as CaptionCue|undefined)?.evidence_steamids??[]);
-    if(audit)for(const m of core)if(m.role==='target')evidence.add(m.p.steamid);
-    // Area effects remain beneath the units. Other floors and distant bystanders recede.
-    markers.sort((a,b)=>Number(!!a.role)-Number(!!b.role));
+    const evidence=new Set<string>();
+    if(audit)for(const m of markers)if(m.role==='target')evidence.add(m.p.steamid);
+    markers.sort((a,b)=>Number(b.ghost)-Number(a.ghost)||Number(!!a.role)-Number(!!b.role));
     for(const m of markers){
-      g.save();if(direct&&!m.role&&core.length)g.globalAlpha=.52;
       player(g,m.point,m.p,m.number,sec,m.p.steamid===selected,speaking.has(m.p.steamid),evidence.has(m.p.steamid),
         {mode,role:m.role,ghost:m.ghost,damageAge:m.damageAge,deathAge:m.deathAge});
-      g.restore();
     }
-    if(state.bomb?.pos && onFloor(state.bomb.pos[2])&&mode==='web')bombMark(g,state.bomb,sec,screen);
-    const reserved:Rect[]=drawBroadcastHUD(g,w,h,{mode:outputMode,speed:options.speed,map:this.focusMap.replace(/^de_/,''),round:this.roundNo,
-      floor:spec.cutoff===undefined?undefined:lower?'lower':'upper',reenacted:this.reenacted,sec,director:direct});
+    for(const e of history)if(e.type==='kill')paintEvent(e);
+    if(state.bomb?.pos)bombMark(g,state.bomb,sec,screen,onFloor(state.bomb.pos[2])?undefined:lower?'upper':'lower');
+    reserved.push(...drawBroadcastHUD(g,w,h,{mode:outputMode,speed,map:this.focusMap.replace(/^de_/,''),round:this.roundNo,
+      floor:spec.cutoff===undefined?undefined:lower?'lower':'upper',reenacted:this.reenacted,clock:roundClock(round,this.events,sec),director:direct}));
     if(!Object.hasOwn(maps,this.focusMap)){
       g.save();g.fillStyle='#c2cfcd';g.font='12px sans-serif';g.fillText('坐标视图 · 此地图无底图',14,h-16);g.restore();
     }
     if(audit&&mode==='web'){const box=drawAudit(g,audit,w,h);if(box)reserved.push(box);}
     const onScreen=markers.filter(m=>m.point[0]>=0&&m.point[0]<=w&&m.point[1]>=0&&m.point[1]<=h);
-    let subtitles=mode==='web'?cues:cues.filter(cue=>core.some(m=>m.p.steamid===cue.steamid));
-    if(mode==='fullscreen'&&scene.decision&&sec>=scene.decision.match_start_sec&&sec<scene.decision.match_start_sec+3.2)
-      subtitles=[scene.decision];
+    const spectators=new Set(units.corrected.filter(p=>!p.alive&&!units.visible.includes(p)).map(p=>p.steamid));
+    for(const c of cues)if(!units.corrected.some(p=>p.steamid===c.steamid)&&
+      this.events.some(e=>e.type==='kill'&&e.victim_steamid===c.steamid&&sec-e.sec>2.5))spectators.add(c.steamid);
     if(replay){
-      reserved.push(...replayCaptions(g,this.cues,sec,options.speed??1,w,h));
-      const kill=history.find(e=>e.type==='kill'&&sec-e.sec<1.8&&
-        (e.actor_steamid===scene.subject||scene.roles.get(e.victim_steamid??'')==='target'));
-      if(kill){
-        reserved.push(replayKill(g,kill,w,h));
-        if(hasGunTrace(kill)&&kill.actor_pos&&kill.victim_pos){
+      reserved.push(...replayCaptions(g,slots,w,h,spectators));
+      const kills=history.filter(e=>e.type==='kill'&&sec-e.sec<=2).slice(-2).reverse();
+      kills.forEach((kill,slot)=>{
+        reserved.push(replayKill(g,kill,w,slot));
+        if(hasGunTrace(kill)&&kill.actor_pos&&kill.victim_pos&&sec-kill.sec<.62){
           const a=screen(kill.actor_pos[0],kill.actor_pos[1]),b=screen(kill.victim_pos[0],kill.victim_pos[1]);
-          const steps=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/16));
+          const steps=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/16);
           for(let i=1;i<steps;i++){
             const t=i/steps;
             reserved.push({x:a[0]+(b[0]-a[0])*t-4,y:a[1]+(b[1]-a[1])*t-4,w:8,h:8});
           }
         }
-      }
-      subtitles=[];
+      });
     }
-    drawLabels(g,onScreen,subtitles,selected,evidence,w,h,reserved,mode);
-    return state.players;
+    const labels=drawLabels(g,onScreen,replay?[]:cues,selected,evidence,w,h,reserved,mode,this.labelMemory,sec,spectators);
+    this.displayed=replay?cues:labels;
+    return units.corrected;
   }
 }

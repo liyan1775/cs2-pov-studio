@@ -10,7 +10,7 @@ from cs2studio.prep.media import video_sha256
 from .timeline import checked_segments, edit_order, project, subtitles
 from .layout import lanes, pages
 from .speech_timing import load_activity
-from .review_guard import render_script
+from .review_guard import render_script, require_clean
 
 
 def timestamp(sec, ass=False):
@@ -33,6 +33,8 @@ COLORS = ["F6D675", "9BDB91", "C2A6FF", "78BDFF", "F2B7BA", "E9CE92",
 
 
 def caption_files(rows, cuts, review, aspect, roster, focus=None):
+    if not review:
+        require_clean(cue for _, _, cue in rows)
     width = max(320, round(1080 * aspect))
     margin = round(width * .19)
     font = "Microsoft YaHei"

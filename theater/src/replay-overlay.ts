@@ -1,23 +1,26 @@
 import type {Cue, Frame, MatchEvent, Position} from './types';
 import {lastAt} from './radar-map';
-import {mono,sans,teamColor,type MarkerRole,type Project} from './radar-marks';
-import type {Rect} from './radar-labels';
+import {sans,teamColor,type MarkerRole,type Project} from './radar-marks';
+import {fitted,wrap,type Rect} from './radar-labels';
+import {mapPlace} from './map-places';
+import {weaponName} from './weapon-name';
 
-export function replayKill(g:CanvasRenderingContext2D,event:MatchEvent,w:number,h:number):Rect{
+export function replayKill(g:CanvasRenderingContext2D,event:MatchEvent,w:number,slot:number):Rect{
   const title=event.headshot?'爆头击杀':'击杀';
   const names=[event.actor_name,event.victim_name].filter(Boolean).join('  ›  ');
   g.save();g.textAlign='left';g.textBaseline='middle';
-  g.font='bold 24px '+sans;const width=Math.min(w*.38,Math.max(196,g.measureText(names).width+32));
-  const x=w-24-width,y=h-104;
-  g.fillStyle='#1e2329f7';g.fillRect(x,y,width,80);g.fillStyle='#ffbf80';g.fillRect(x,y,width,2);
-  g.font='bold 15px '+sans;g.fillText(title+'   /   '+(event.weapon||'').toUpperCase(),x+15,y+22,width-30);
-  g.fillStyle='#faf2e4';g.font='bold 24px '+sans;g.fillText(names,x+15,y+53,width-30);
-  g.restore();return {x:x-4,y:y-4,w:width+8,h:88};
+  g.font='bold 19px '+sans;const width=Math.min(w*.38,Math.max(196,g.measureText(names).width+26));
+  const x=w-24-width,y=76+slot*61;
+  g.fillStyle='#14212af2';g.fillRect(x,y,width,55);
+  g.fillStyle=event.actor_team?teamColor(event.actor_team):'#d2dce0';g.fillRect(x,y,3,55);
+  g.font='bold 13px '+sans;g.fillText(fitted(g,title+'   /   '+weaponName(event.weapon),width-24),x+12,y+15);
+  g.fillStyle='#faf2e4';g.font='bold 19px '+sans;g.fillText(fitted(g,names,width-24),x+12,y+37);
+  g.restore();return {x:x-2,y:y-2,w:width+4,h:59};
 }
 
 /** Rebuild from the match clock so a seek and a sequential export agree. */
 export function replayTrails(g:CanvasRenderingContext2D,frames:Frame[],current:Position[],sec:number,
-  roles:Map<string,MarkerRole>,project:Project){
+  roles:Map<string,MarkerRole>,project:Project,map:string){
   const routes=new Map<string,string>(),span=4.25;
   const begin=Math.max(0,lastAt(frames,sec-span,f=>f.sec)),end=lastAt(frames,sec,f=>f.sec);
   for(const [id,role] of roles){
@@ -34,8 +37,8 @@ export function replayTrails(g:CanvasRenderingContext2D,frames:Frame[],current:P
         g.globalAlpha=.2+.77*strength;g.beginPath();g.moveTo(...a);g.lineTo(...b);
         g.lineWidth=3+strength*4;g.strokeStyle='#071521';g.stroke();
         g.lineWidth=1.2+strength*2.6;g.strokeStyle=teamColor(p.team);g.stroke();
-        if(prior.place==='HutRoof'&&p.place==='BombsiteA'&&prior.z>p.z){
-          routes.set(id,'黄房顶 → A 点');
+        if(prior.place && p.place && prior.place!==p.place && prior.z-p.z>24){
+          routes.set(id,mapPlace(map,prior.place)+' → '+mapPlace(map,p.place));
           g.globalAlpha=.94;g.strokeStyle=teamColor(p.team);g.lineWidth=1.8;
           g.beginPath();g.arc(...b,6,0,Math.PI*2);g.stroke();
           for(const offset of [-13,-8]){
@@ -52,27 +55,34 @@ export function replayTrails(g:CanvasRenderingContext2D,frames:Frame[],current:P
 }
 
 /** A held subtitle uses its true onset. Overlapping speakers keep separate lanes. */
-export function replayCaptions(g:CanvasRenderingContext2D,cues:Cue[],sec:number,speed:number,w:number,h:number):Rect[]{
-  const visible=cues.filter(c=>c.keep!==false&&(c.zh_text||c.raw_text)&&c.match_start_sec<=sec&&
-    sec<Math.max(c.match_end_sec,c.match_start_sec+1.25*speed)).slice(-2);
+export function replayCaptions(g:CanvasRenderingContext2D,slots:(Cue|undefined)[],w:number,h:number,deadIds:Set<string>):Rect[]{
   const reserve:Rect[]=[];
-  const height=103,y=h-height-23,pad=17,maxWidth=(w-66)/2;
-  let x=24;
+  const pad=15,maxWidth=(w-60)/2,inner=maxWidth-2*pad;
   g.save();g.textAlign='left';g.textBaseline='middle';
-  for(const c of visible){
-    const color=teamColor(c.team);
-    g.font='bold 27px '+sans;
-    const zhWidth=g.measureText(c.zh_text).width;
-    g.font='18px '+sans;
-    const width=Math.min(maxWidth,Math.max(240,zhWidth+pad*2,g.measureText(c.raw_text).width+pad*2));
+  for(const [slot,c] of slots.entries()){
+    if(!c)continue;
+    const color=teamColor(c.team),x=24+slot*(maxWidth+12);
+    g.font='bold 24px '+sans;
+    const zh=wrap(g,c.zh_text||'',inner,2),zhWidths=zh.map(s=>g.measureText(s).width);
+    g.font='17px '+sans;
+    const raw=wrap(g,c.raw_text||c.en_text||'',inner,2),rawWidths=raw.map(s=>g.measureText(s).width);
+    const badge=deadIds.has(c.steamid)?' · 阵亡观战':'';
+    g.font='bold 14px '+sans;
+    const width=Math.min(maxWidth,2*pad+Math.max(178,g.measureText(c.speaker+badge).width,...zhWidths,...rawWidths));
+    const height=32+zh.length*28+raw.length*21+9,y=h-height-23;
     const bg=g.createLinearGradient(x,y,x+width,y+height);
     bg.addColorStop(0,'#132837fa');bg.addColorStop(1,'#09151ff7');
     g.fillStyle=bg;g.fillRect(x,y,width,height);g.strokeStyle='#8aafbb6b';g.lineWidth=1;
     g.strokeRect(x+.5,y+.5,width-1,height-1);g.fillStyle=color;g.fillRect(x,y,3,height);
-    g.font='bold 14px '+mono;g.fillText(c.speaker,x+pad,y+17,width-pad*2);
-    g.fillStyle='#f5f6ef';g.font='bold 27px '+sans;g.fillText(c.zh_text,x+pad,y+49,width-pad*2);
-    g.fillStyle='#c3d4da';g.font='18px '+sans;g.fillText(c.raw_text,x+pad,y+81,width-pad*2);
-    reserve.push({x:x-3,y:y-4,w:width+6,h:height+8});x+=width+10;
+    const speaker=fitted(g,c.speaker,width-pad*2-g.measureText(badge).width);
+    g.fillText(speaker,x+pad,y+17);
+    if(badge){g.fillStyle='#a7b6bb';g.fillText(badge,x+pad+g.measureText(speaker).width,y+17);}
+    let top=y+30;
+    g.fillStyle='#f5f6ef';g.font='bold 24px '+sans;
+    for(const line of zh){g.fillText(line,x+pad,top+13);top+=28;}
+    g.fillStyle='#c3d4da';g.font='17px '+sans;
+    for(const line of raw){g.fillText(line,x+pad,top+10);top+=21;}
+    reserve.push({x:x-3,y:y-4,w:width+6,h:height+8});
   }
   g.restore();return reserve;
 }

@@ -16,13 +16,13 @@ const fps = 60
 const help = `node tools/render-cutaway.mjs --bundle <文件夹> --round <回合> --start <比赛秒> --end <比赛秒> --focus-steamid <SteamID> --mode fullscreen|pip|replay [--speed 1.5] --out <文件.mp4>
 
 请先运行 npm run build。从 start 起，每帧推进 speed/60 比赛秒，直到 end（不含）。默认 speed 为 1。
-fullscreen 和 replay 为 1280×720，pip 为 420×270。输出为每秒 60 帧的 H.264 无声视频。
+fullscreen 和 replay 默认 1280×720，pip 默认 420×270。可用 --width 1920 --height 1080 设置原生画布。输出为每秒 60 帧的 H.264 无声视频。
 可用 CHROME_PATH、FFMPEG_PATH 和 FFPROBE_PATH 指定本机程序。`
 
 function getOptions() {
   const names = ['bundle', 'round', 'start', 'end', 'focus-steamid', 'mode', 'out']
   const specs = Object.fromEntries(names.map(name => [name, {type: 'string'}]))
-  const { values } = parseArgs({ options: {...specs, speed: {type: 'string', default: '1'}, help: { type: 'boolean', short: 'h' }} })
+  const { values } = parseArgs({ options: {...specs, width: {type:'string'}, height: {type:'string'}, speed: {type: 'string', default: '1'}, help: { type: 'boolean', short: 'h' }} })
   if (values.help) { console.log(help); return }
   for (const name of names) {
     if (!values[name]?.trim()) throw new Error('缺少 --' + name + '\n' + help)
@@ -38,11 +38,16 @@ function getOptions() {
   if (!Number.isFinite(speed) || speed <= 0) throw new Error('--speed 需要大于零的有限数值')
   if (!['fullscreen', 'pip', 'replay'].includes(mode)) throw new Error('--mode 需要 fullscreen、pip 或 replay')
   if (path.extname(values.out).toLowerCase() !== '.mp4') throw new Error('--out 需要 .mp4 文件名')
-  return {bundle: path.resolve(values.bundle), out: path.resolve(values.out), round, start, end, focus, mode, speed}
+  const width = Number(values.width ?? (mode === 'pip' ? 420 : 1280))
+  const height = Number(values.height ?? (mode === 'pip' ? 270 : 720))
+  if (![width,height].every(n => Number.isSafeInteger(n) && n > 0 && n % 2 === 0)) {
+    throw new Error('--width 和 --height 需要正偶数以输出 H.264')
+  }
+  return {bundle: path.resolve(values.bundle), out: path.resolve(values.out), round, start, end, focus, mode, speed, width, height}
 }
 
 function staticServer() {
-  const types = {'.html':'text/html', '.js':'application/javascript', '.css':'text/css', '.ttf':'font/ttf', '.png':'image/png', '.woff2':'font/woff2'}
+  const types = {'.html':'text/html', '.js':'application/javascript', '.json':'application/json', '.css':'text/css', '.ttf':'font/ttf', '.png':'image/png', '.woff2':'font/woff2'}
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost')
@@ -134,7 +139,7 @@ async function run(options) {
   const { round, start, end, focus, mode, speed, out } = options
   const count = Math.max(1, Math.ceil((end - start) * fps / speed - 1e-8))
   if (!Number.isSafeInteger(count)) throw new Error('片段的输出帧数超出精确计数范围')
-  const [width, height] = mode === 'pip' ? [420, 270] : [1280, 720]
+  const {width,height} = options
   const executablePath = [
     process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -174,9 +179,10 @@ async function run(options) {
     await encode(page, errors, tempOutput, count, controller.signal)
     if (errors.length) throw new Error(errors.join('\n'))
     await verifyVideo(tempOutput, width, height, count, controller.signal)
+    const caption_intervals = await page.evaluate(() => window.cutaway.captionIntervals())
     await fs.rename(tempOutput, out)
     console.log(JSON.stringify({file:out, mode, round_num:round, match_start_sec:start, match_end_sec:end,
-      width, height, fps, speed, frame_count:count, duration_sec:count/fps, audio:false}))
+      width, height, fps, speed, frame_count:count, duration_sec:count/fps, audio:false, caption_intervals}))
   } finally {
     await context?.close().catch(() => {})
     server.close()

@@ -17,10 +17,10 @@ const executablePath = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'
 ].find(p => p && existsSync(p))
-const modules = new Set(['/bundle.js', '/audio.js', '/export.js'])
+const modules = new Set(['/bundle.js', '/audio.js', '/export.js', '/cue-timing'])
 const server = createServer(async (req, res) => {
   if (modules.has(req.url)) {
-    const file = path.join(root, 'src', req.url.slice(1).replace('.js', '.ts'))
+    const file = path.join(root, 'src', req.url.slice(1).replace(/\.js$/, '') + '.ts')
     const source = await readFile(file, 'utf8')
     res.setHeader('Content-Type', 'text/javascript')
     res.end(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText)

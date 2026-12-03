@@ -95,8 +95,11 @@ def assemble(work, hook, video, parts, body_frames, output):
     playlist = [work / "head.mp4", work / "transition.mp4", *parts]
     def quote(p):
         return "'" + p.resolve().as_posix().replace("'", "'\\''") + "'"
+    # MP4 container duration is rounded to milliseconds; the splice uses exact video frames.
+    lengths = [head_frames, BRIDGE_FRAMES, *(min(30 * FPS, body_frames - i * 30 * FPS)
+               for i in range(len(parts)))]
     (work / "video.ffconcat").write_text("ffconcat version 1.0\n" +
-        "".join(f"file {quote(p)}\n" for p in playlist), encoding="utf-8")
+        "".join(f"file {quote(p)}\nduration {n/FPS:.9f}\n" for p,n in zip(playlist,lengths)), encoding="utf-8")
     audio = (f"[1:a]aresample=48000:async=1:first_pts=0,"
              f"afade=t=out:ss={head_frames*800-240}:ns=240,"
              f"apad,atrim=end_sample={(head_frames+BRIDGE_FRAMES)*800}[head];"

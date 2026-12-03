@@ -8,7 +8,7 @@ interface Hud {
   round:number;
   floor?:'upper'|'lower';
   reenacted:boolean;
-  sec:number;
+  clock:{text:string;warning:boolean};
   director:boolean;
 }
 function chamfer(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,cut:number){
@@ -20,10 +20,6 @@ function sigil(g:CanvasRenderingContext2D,x:number,y:number,s:number){
   for(let i=0;i<3;i++){g.beginPath();g.moveTo(i*5.4,0);g.lineTo(i*5.4+3.2,0);
     g.lineTo(i*5.4+6.8,-9);g.lineTo(i*5.4+3.7,-9);g.fill();}
   g.restore();
-}
-function time(sec:number){
-  const t=Math.max(0,sec),minutes=Math.floor(t/60),seconds=Math.floor(t)%60;
-  return String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0');
 }
 export function drawBroadcastHUD(g:CanvasRenderingContext2D,w:number,h:number,v:Hud):Rect[]{
   const replay=v.mode==='replay',pip=v.mode==='pip',full=v.mode==='fullscreen'||replay,pad=full?24:pip?9:12;
@@ -65,14 +61,15 @@ export function drawBroadcastHUD(g:CanvasRenderingContext2D,w:number,h:number,v:
     g.fillStyle='#101b23ef';g.fillRect(cx,sy,sw,19);g.fillStyle='#e6bd91';g.fillText(label,cx+8,sy+9.5);
     reserved.push({x:cx-1,y:sy-1,w:sw+2,h:21});
   }
-  if(!pip && w>600){
+  {
     const size=full?16:12;g.font='600 '+size+'px '+mono;
-    const id=(replay?loc+' / '+(floor?floor+' / ':''):'')+'R'+String(v.round).padStart(2,'0'),clock=time(v.sec);
+    const id=(replay?loc+' / '+(floor?floor+' / ':''):'')+'R'+String(v.round).padStart(2,'0'),clock=v.clock.text;
     const widthR=Math.ceil(g.measureText(id+'   '+clock).width+23),xx=w-pad-widthR;
-    g.fillStyle='#101c26de';g.fillRect(xx,cy,widthR,height);
-    g.fillStyle='#edc48b';g.fillText(id,xx+9,center);
-    g.fillStyle='#e1e8e9';g.textAlign='right';g.fillText(clock,w-pad-9,center);
-    reserved.push({x:xx-1,y:cy-1,w:widthR+2,h:height+2});
+    const yy=xx>cx+width+4?cy:cy+height+4;
+    g.fillStyle='#101c26de';g.fillRect(xx,yy,widthR,height);
+    g.fillStyle='#edc48b';g.fillText(id,xx+9,yy+height/2);
+    g.fillStyle=v.clock.warning?'#ff8e80':'#e1e8e9';g.textAlign='right';g.fillText(clock,w-pad-9,yy+height/2);
+    reserved.push({x:xx-1,y:yy-1,w:widthR+2,h:height+2});
   }
   g.restore();return reserved;
 }

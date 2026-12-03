@@ -11,6 +11,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from cs2studio.pov.render import safe, timestamp
+from cs2studio.pov.review_guard import flag_placeholders, has_placeholder
+from cs2studio.pov.replay_voice import ReplayClock, write_replay_voice
 from cs2studio.storage import read_json, read_lines, write_json
 
 
@@ -32,7 +34,7 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def project_round(cues, team):
+def project_round(cues, team, timings, review):
     selected = []
     for cue in cues:
         if cue["round_num"] != 12 or cue["steamid"] not in team:
@@ -40,44 +42,38 @@ def project_round(cues, team):
         offset = cue.get("offset_sec", 0)
         # Allow for the director's look-ahead, camera smoothing and held lines.
         # An unrelated change elsewhere in the round cannot affect these frames.
-        if cue["match_end_sec"] + offset < START-6 or cue["match_start_sec"] + offset > END+6:
+        timing = timings.get(cue["cue_id"], {})
+        if not timing and (cue["match_end_sec"] + offset < START-6 or cue["match_start_sec"] + offset > END+6):
             continue
+        cue = flag_placeholders(cue)
+        enabled = cue.get("keep", True) and cue.get("human_keep") is not False
+        pending = enabled and cue.get("review_required", False)
         selected.append({
-            **cue, "match_start_sec": cue["match_start_sec"] + offset,
-            "match_end_sec": cue["match_end_sec"] + offset,
-            "keep": bool(cue["keep"] and cue.get("human_keep") is not False
-                         and not cue.get("review_required")),
-            "pending": bool(cue["keep"] and cue.get("human_keep") is not False
-                            and cue.get("review_required")),
+            **cue, **timing,
+            # On release the canvas checks any retained incomplete text on the
+            # exact displayed frame. Review-only blank lines use the amber overlay.
+            "keep": bool(enabled and (not pending or (not review and has_placeholder(cue)))),
+            "pending": bool(pending),
         })
     return sorted(selected, key=lambda c: c["match_start_sec"])
 
 
-def bubble_clock(cues):
-    """Match the replay canvas' 1.25 s reading hold and its two concurrent cards."""
-    output = []
-    for frame in range(FRAMES):
-        sec = START + frame * SPEED / FPS
-        visible = [c for c in cues if c["keep"] and (c["raw_text"] or c["zh_text"])
-                   and c["match_start_sec"] <= sec < max(c["match_end_sec"], c["match_start_sec"] + 1.25*SPEED)]
-        pending = [c for c in cues if c["pending"] and c["match_start_sec"] <= sec < c["match_end_sec"]]
-        output.append((visible[-2:], pending))
-    records = {}
-    for frame, (cards, pending) in enumerate(output):
-        for c in cards + pending:
-            key = c["cue_id"]
-            if key not in records:
-                records[key] = {k: c[k] for k in ("cue_id", "speaker", "raw_text", "zh_text", "confidence",
-                                                  "model", "match_start_sec", "match_end_sec", "pending")}
-                records[key].update(first_output_frame=frame, visible_intervals=[])
-            record = records[key]
-            intervals = record["visible_intervals"]
-            if intervals and intervals[-1][1] == frame:
-                intervals[-1][1] = frame + 1
-            else:
-                intervals.append([frame, frame+1])
-            record["end_output_frame_exclusive"] = frame+1
-    return list(records.values())
+def visible_records(cues, caption_intervals):
+    """Use the canvas receipt for captions. The ASS overlay owns pending labels."""
+    records = []
+    for cue in cues:
+        intervals = caption_intervals.get(cue["cue_id"], [])
+        if cue["pending"] and not intervals:
+            offset = cue.get("offset_sec", 0.)
+            def frame(match_sec):
+                return max(0, min(FRAMES, math.ceil((match_sec + offset - START)*FPS/SPEED - 1e-8)))
+            a, b = frame(cue["match_start_sec"]), frame(cue["match_end_sec"])
+            if b > a:
+                intervals = [[a,b]]
+        if intervals:
+            records.append({**cue, "visible_intervals": intervals, "first_output_frame": intervals[0][0],
+                            "end_output_frame_exclusive": intervals[-1][1]})
+    return records
 
 
 def review_labels(records, clean, review, work):
@@ -108,7 +104,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
                     "-an", "-movflags", "+faststart", str(review)], check=True, cwd=work)
 
 
-def refresh_replay(bundle=BUNDLE, out_dir=None):
+def refresh_replay(bundle=BUNDLE, out_dir=None, *, review_mode=False, width=1920, height=1080):
     bundle = Path(bundle).resolve()
     out = Path(out_dir or EXPORT).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -117,7 +113,9 @@ def refresh_replay(bundle=BUNDLE, out_dir=None):
     match = read_json(bundle/"match.json")
     script = read_json(bundle/"script.json")
     public = read_json(bundle/"comms_enriched.json")
-    if script["cues"] != public["cues"]:
+    def editorial(cues):
+        return [{k:v for k,v in cue.items() if k != "evidence_steamids"} for cue in cues]
+    if editorial(script["cues"]) != editorial(public["cues"]):
         raise ValueError("共享听译与当前定稿不同。请先从 script.json 刷新 comms_enriched.json。")
     focus = next(p["steamid"] for p in match["players"] if p["display_name"] == "ZywOo")
     rnd = next(r for r in read_json(bundle/"rounds.json") if r["round_num"] == 12)
@@ -128,7 +126,8 @@ def refresh_replay(bundle=BUNDLE, out_dir=None):
     if (not expected or len(expected) != len(current) or expected != {c["utt_id"] for c in current}
             or not all(flagship(c.get("model")) for c in current)):
         raise ValueError("正式导出需要 R12 同队所有发言的旗舰定稿。已有复盘保留。")
-    cues = project_round(public["cues"], team)
+    timings = write_replay_voice(ReplayClock(bundle, START, SPEED, focus), FRAMES)
+    cues = project_round(public["cues"], team, timings, review_mode)
     hooks = [h for h in public.get("hooks", []) if h["round_num"] == 12]
     if not hooks:
         # A new full-match transcript has no highlight edit. Recover camera evidence
@@ -150,14 +149,13 @@ def refresh_replay(bundle=BUNDLE, out_dir=None):
     inputs = [sha(bundle/name) for name in CONTRACT] + [sha(p) for p in deps]
     scope = {"source_rounds": script.get("translated_rounds", []),
              "source_scope": script.get("source_scope", "published_match_master")}
-    fingerprint = hashlib.sha256(json.dumps([inputs,payload,scope], sort_keys=True).encode()).hexdigest()
+    fingerprint = hashlib.sha256(json.dumps([inputs,payload,scope,width,height], sort_keys=True).encode()).hexdigest()
     if meta.is_file() and clean.is_file() and review.is_file():
         cached = read_json(meta)
         if (cached.get("fingerprint") == fingerprint and cached.get("sha256") == sha(clean)
                 and cached.get("review_sha256") == sha(review)):
             return clean, review, meta
 
-    records = bubble_clock(cues)
     with TemporaryDirectory(dir=out, prefix=".refresh-") as temporary:
         work = Path(temporary)
         for name in CONTRACT:
@@ -166,12 +164,14 @@ def refresh_replay(bundle=BUNDLE, out_dir=None):
         write_json(work/"comms_enriched.json", payload)
         first, second = work/clean.name, work/review.name
         args = ["node", str(RENDER), "--bundle", str(work), "--round", "12", "--start", str(START), "--end",
-                str(END), "--focus-steamid", focus, "--mode", "replay", "--speed", str(SPEED), "--out", str(first)]
+                str(END), "--focus-steamid", focus, "--mode", "replay", "--speed", str(SPEED),
+                "--width", str(width), "--height", str(height), "--out", str(first)]
         env = {**os.environ, "TMP": str(work), "TEMP": str(work), "TMPDIR": str(work)}
         run = subprocess.run(args, check=True, stdout=subprocess.PIPE, env=env)
         receipt = json.loads(run.stdout)
         if receipt["frame_count"] != FRAMES or receipt["fps"] != FPS:
             raise ValueError("战术画面输出帧数与复盘时钟不一致")
+        records = visible_records(cues, receipt["caption_intervals"])
         review_labels(records, first, second, work)
         report = {**receipt, **scope, "match_id": match["match_id"], "file": clean.name, "review_file": review.name,
                   "focus_steamid": focus, "playback_speed": SPEED, "fingerprint": fingerprint,
@@ -192,6 +192,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="用最新定稿刷新 Nuke R12 的 1.5× 复盘")
     parser.add_argument("--bundle", type=Path, default=BUNDLE)
     parser.add_argument("--out", type=Path, default=EXPORT)
+    parser.add_argument("--width", type=int, default=1920)
+    parser.add_argument("--height", type=int, default=1080)
     args = parser.parse_args()
-    for path in refresh_replay(args.bundle, args.out):
+    for path in refresh_replay(args.bundle, args.out, width=args.width, height=args.height):
         print(path)

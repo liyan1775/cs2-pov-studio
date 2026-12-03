@@ -1,4 +1,19 @@
 import type { Bundle, Utterance } from './types'
+import { kept } from './cue-timing'
+
+export function roundAudio(bundle: Bundle, round: number) {
+  const cues = new Map(bundle.cues.filter(c => c.round_num === round).map(c => [c.steamid + '/' + c.utt_id, c]))
+  return bundle.tracks.map(track => ({
+    track,
+    utterances: track.utterances.flatMap(u => {
+      if (u.round_num !== round || u.match_end_sec <= u.match_start_sec || u.wav_end_sec <= u.wav_start_sec) return []
+      const cue = cues.get(track.steamid + '/' + u.utt_id)
+      if (cue && !kept(cue)) return []
+      const offset = cue?.offset_sec ?? 0
+      return [{...u, match_start_sec: u.match_start_sec + offset, match_end_sec: u.match_end_sec + offset}]
+    })
+  }))
+}
 
 interface Wave {
   format: Uint8Array
@@ -130,9 +145,7 @@ export class VoiceMixer {
     if (!bundle) return
     const context = this.ensureContext()
     const read = async (): Promise<void> => {
-      const groups = await Promise.all(bundle.tracks.map(async track => {
-        const utterances = track.utterances.filter(u => u.round_num === round &&
-          u.match_end_sec > u.match_start_sec && u.wav_end_sec > u.wav_start_sec)
+      const groups = await Promise.all(roundAudio(bundle, round).map(async ({track, utterances}) => {
         if (!utterances.length) return []
         const file = bundle.audio.get(track.steamid)
         if (!file) throw new Error('找不到 ' + track.display_name + ' 的音轨')

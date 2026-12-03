@@ -166,7 +166,7 @@ def _clip_info(path):
         audio_start = float(audio.get("start_time", origin)) - origin
         audio_range = max(0, round(audio_start*48000)), max(0, round(ends[-1]*48000))
     first_picture = max(0, round((float(video.get("start_time", origin))-origin)*FPS))
-    return frames, audio_range, (first_picture, _frame_at_or_after(ends[0]-.000001))
+    return frames, audio_range, (first_picture, _frame_at_or_after(ends[0]-.000001)), (video["width"], video["height"])
 
 
 def post_replay(video, replay, out, clock=None):
@@ -174,11 +174,13 @@ def post_replay(video, replay, out, clock=None):
     transition = 21
     graph = []
     for i, path in enumerate((video, replay)):
-        frames, audio_range, picture_range = _clip_info(path)
+        frames, audio_range, picture_range, size = _clip_info(path)
+        if i == 0:
+            width, height = (1920, 1080) if size[0] >= 1920 and size[1] >= 1080 else (1280, 720)
         samples = frames * 800  # 48 kHz / 60 fps
         extra = transition if i == 0 else 0
         # Hold the final picture if a source audio track extends beyond the video.
-        picture = (f"[{i}:V:0]fps={FPS}:start_time=0,{_fit(1280,720)},format=yuv420p,"
+        picture = (f"[{i}:V:0]fps={FPS}:start_time=0,{_fit(width,height)},format=yuv420p,"
                    f"tpad=stop=-1:stop_mode=clone,trim=end_frame={frames+extra},"
                    f"settb=1/{FPS},setpts=N")
         if extra:
@@ -219,6 +221,7 @@ def post_replay(video, replay, out, clock=None):
                         *extra_inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]",
                         "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-threads", "4",
                         "-pix_fmt", "yuv420p", "-r", "60", "-c:a", "aac", "-ar", "48000",
-                        "-ac", "2", "-b:a", "192k", "-movflags", "+faststart", str(output)], check=True)
+                        "-ac", "2", "-b:a", "192k", "-video_track_timescale", "60000",
+                        "-movflags", "+faststart", str(output)], check=True)
         output.replace(out)
     return out

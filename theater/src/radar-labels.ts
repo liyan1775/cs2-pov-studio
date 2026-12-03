@@ -1,4 +1,7 @@
 import type { Cue,Position } from './types';
+import {verdict} from './ui';
+import {mapPlace} from './map-places';
+import {weaponName} from './weapon-name';
 import { mono,sans,teamColor,unitRadius,type MarkerRole,type Point,type RenderMode } from './radar-marks';
 
 export interface Rect {x:number;y:number;w:number;h:number}
@@ -14,16 +17,18 @@ export interface Marker {
   damageAge?:number;
   deathAge?:number;
   route?:string;
+  map?:string;
 }
+export type LabelMemory=Map<string,{side:string,until:number}>;
 const clamp=(v:number,l:number,h:number)=>Math.max(l,Math.min(v,h));
 const collide=(a:Rect,b:Rect,gap=3)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
-const fitted=(g:CanvasRenderingContext2D,s:string,max:number)=>{
+export const fitted=(g:CanvasRenderingContext2D,s:string,max:number)=>{
   if(g.measureText(s).width<=max)return s;
   let left=0,right=s.length;
   while(left<right){const mid=Math.ceil((left+right)/2);if(g.measureText(s.slice(0,mid)+'…').width<=max)left=mid;else right=mid-1;}
   return s.slice(0,left)+'…';
 };
-function wrap(g:CanvasRenderingContext2D,s:string,width:number,max:number){
+export function wrap(g:CanvasRenderingContext2D,s:string,width:number,max:number){
   if(!s.trim())return [];
   const tokens=s.trim().match(/\s+|[\w'’.-]+|[^\s]/gu)??[],out:string[]=[];
   let line='';
@@ -36,7 +41,8 @@ function wrap(g:CanvasRenderingContext2D,s:string,width:number,max:number){
   }
   if(line)out.push(fitted(g,line.trim(),width));return out;
 }
-function place(anchor:Point,bw:number,bh:number,area:Rect,occupied:Rect[],role:MarkerRole|undefined,short:boolean):Rect|null{
+function place(anchor:Point,bw:number,bh:number,area:Rect,occupied:Rect[],role:MarkerRole|undefined,short:boolean,
+  memory?:LabelMemory,id='',sec=0):Rect|null{
   if(bw>area.w||bh>area.h)return null;
   const [x,y]=anchor,step=short?11:22,first=short?12:22;
   const candidates:Point[]=[];
@@ -52,9 +58,18 @@ function place(anchor:Point,bw:number,bh:number,area:Rect,occupied:Rect[],role:M
     else if(role==='focus')candidates.push(sw,below,se,left,right,above,nw,ne);
     else candidates.push(below,above,right,left,se,nw,ne,sw);
   }
-  for(const [xx,yy] of candidates){
+  const side=([xx,yy]:Point)=>Math.sign(xx+bw/2-x)+','+Math.sign(yy+bh/2-y);
+  const previous=memory?.get(id);
+  if(previous)candidates.sort((a,b)=>Number(side(b)===previous.side)-Number(side(a)===previous.side));
+  for(const p of candidates){
+    const [xx,yy]=p;
     const box={x:Math.round(clamp(xx,area.x,area.x+area.w-bw)),y:Math.round(clamp(yy,area.y,area.y+area.h-bh)),w:bw,h:bh};
-    if(!occupied.some(r=>collide(r,box)))return box;
+    // While a new direction settles, prefer it even for a grazing 1–3 px gap.
+    const sticky=previous?.side===side(p)&&sec<previous.until;
+    if(!occupied.some(r=>collide(r,box,sticky?0:3))){
+      if(memory&&previous?.side!==side(p))memory.set(id,{side:side(p),until:sec+.45});
+      return box;
+    }
   }
   return null;
 }
@@ -66,22 +81,13 @@ function leader(g:CanvasRenderingContext2D,anchor:Point,box:Rect,color:string,ra
   g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.strokeStyle='#0b1923bb';g.lineWidth=2.5;g.stroke();
   g.strokeStyle=color+'a8';g.lineWidth=1;g.stroke();
 }
-const places:Record<string,string>={hutroof:'黄房顶',hut:'黄房',bombsitea:'A 点',bombsiteb:'B 点',
-  lobby:'大厅',vending:'贩卖机',mini:'正门',heaven:'三楼',hell:'三楼下',vents:'通风管',ramp:'铁板',
-  trophy:'奖杯房',van:'货车',apartments:'二楼',market:'超市'};
-function placeName(p:Position){return places[(p.place||'').toLowerCase()]||p.place||'';}
 const floorName=(floor:Marker['floor'])=>floor==='roof'?'高处':floor==='lower'?'下层':floor==='upper'?'上层':'';
-const roleName:Record<MarkerRole,string>={caller:'报点队友',target:'报点目标',focus:'主视角',support:'接应队友',attacker:'交火选手',victim:'受击目标'};
-function weaponName(p:Position){
-  const name=(p.weapon||'').replace(/^weapon_/i,'').replaceAll('_',' ');
-  if(/^desert eagle$|^deagle$/i.test(name))return 'DEAGLE';
-  return name.toUpperCase();
-}
+const roleName:Record<MarkerRole,string>={caller:'发言人',target:'报点目标',focus:'主视角',support:'接应队友',attacker:'交火选手',victim:'受击目标'};
 function nameplate(g:CanvasRenderingContext2D,m:Marker,key:boolean,ev:boolean,mode:RenderMode,
-  area:Rect,occupied:Rect[],isFocus:boolean){
+  area:Rect,occupied:Rect[],isFocus:boolean,memory?:LabelMemory,sec=0){
   const full=mode==='fullscreen',pip=mode==='pip',role=m.role||(isFocus?'focus':undefined);
-  const color=teamColor(m.p.team),siteName=placeName(m.p),floor=floorName(m.floor),dead=!m.p.alive;
-  if(dead && !role && !ev)return;
+  if(!m.p.alive)return;
+  const color=teamColor(m.p.team),siteName=mapPlace(m.map??'',m.p.place),floor=floorName(m.floor);
   // Ordinary units keep a single name; broadcast isolates the call, target and response.
   if(!key){
     if(mode!=='web'||m.ghost)return;
@@ -95,7 +101,7 @@ function nameplate(g:CanvasRenderingContext2D,m:Marker,key:boolean,ev:boolean,mo
   }
   if(pip){
     const site=role==='target'&&siteName?' · '+siteName:'';
-    const label=m.name+site,tag=role==='focus'?'主视角':role==='caller'?(m.reported?'报点':'队友'):'';
+    const label=m.name+site,tag=role==='focus'?'主视角':role==='caller'?(m.reported?'报点':'发言人'):'';
     g.font='bold 12px '+sans;
     const tagW=tag?Math.ceil(g.measureText(tag).width)+9:0;
     g.font='bold 14px '+sans;
@@ -119,35 +125,34 @@ function nameplate(g:CanvasRenderingContext2D,m:Marker,key:boolean,ev:boolean,mo
     if(!box)return;
     const leaderColor=role==='focus'?'#f2edda':color;
     leader(g,m.point,box,leaderColor,10);
-    g.fillStyle=dead?'#17232bee':'#0d1c29f3';g.fillRect(box.x,box.y,width,height);
+    g.fillStyle='#0d1c29f3';g.fillRect(box.x,box.y,width,height);
     g.fillStyle=color;g.fillRect(box.x,box.y+2,2,height-4);
     if(tag){
       g.fillStyle=role==='focus'?'#e7e4d4':'#3f3730';g.fillRect(box.x+3,box.y+1,tagW,height-2);
       g.fillStyle=role==='focus'?'#15232a':'#ffcd8b';g.font='bold 12px '+sans;g.textBaseline='middle';
       g.fillText(tag,box.x+7,box.y+height/2);
     }
-    g.fillStyle=dead?'#adbac1':'#f6f5ef';g.font='bold 14px '+sans;
+    g.fillStyle='#f6f5ef';g.font='bold 14px '+sans;
     g.textBaseline='middle';g.fillText(fitted(g,label,width-12-tagW),box.x+7+tagW,box.y+height/2);
     return;
   }
   const spacious=full || area.w>540;
-  const nameSize=full?27:spacious?18:15;
-  const pad=full?13:8,heading=role?roleName[role]:ev?'证据目标':'主视角';
+  const nameSize=full?20:spacious?18:15;
+  const pad=full?10:8,heading=role==='caller'&&m.reported?'报点':role?roleName[role]:ev?'证据目标':'主视角';
   const details=m.route||[siteName,floor&&floor!==siteName?floor:''].filter(Boolean).join(' · ');
-  const weapon=weaponName(m.p);
-  const stats=[dead?'阵亡':m.p.hp+' HP',weapon].filter(Boolean).join('  /  ');
-  const detailLine=full?details:[ev?m.p.hp+' HP':'',details].filter(Boolean).join(' · ');
-  g.font='600 '+(full?15:11)+'px '+sans;
+  const stats=[m.p.hp+' HP',weaponName(m.p.weapon)].filter(Boolean).join(' · ');
+  let detailLine=full?[details,stats].filter(Boolean).join(' · '):
+    [ev?m.p.hp+' HP':'',details].filter(Boolean).join(' · ');
+  g.font='600 '+(full?12:11)+'px '+sans;
   const floorW=g.measureText(detailLine).width;
   g.font='bold '+nameSize+'px '+sans;
   const nameW=g.measureText(m.name).width;
-  g.font='600 '+(full?13:10)+'px '+mono;
-  const statsW=g.measureText(stats).width;
-  const showDetail=full||!!detailLine,showStats=full;
-  const width=Math.ceil(Math.min(full?259:spacious?174:134,Math.max(full?151:90,nameW+pad*2,floorW+pad*2,showStats?statsW+pad*2:0)));
-  const height=full?92:spacious?(showDetail?55:42):(showDetail?49:37);
+  const showDetail=full||!!detailLine;
+  const width=full?Math.min(224,Math.max(175,Math.ceil(floorW+pad*2))):
+    Math.ceil(Math.min(spacious?174:134,Math.max(90,nameW+pad*2,floorW+pad*2)));
+  const height=full?56:spacious?(showDetail?55:42):(showDetail?49:37);
   const box=placeBox(width,height,!full);if(!box)return;
-  const {x,y}=box,ink=dead?'#a7b4bb':'#f4f5ef';
+  const {x,y}=box,ink='#f4f5ef';
   leader(g,m.point,box,color,unitRadius(mode,true)+4);
   const plate=g.createLinearGradient(x,y,x+width,y+height);plate.addColorStop(0,'#182b38f7');plate.addColorStop(1,'#0b1721f2');
   g.fillStyle=plate;g.beginPath();g.moveTo(x,y);g.lineTo(x+width,y);g.lineTo(x+width,y+height-6);
@@ -155,50 +160,63 @@ function nameplate(g:CanvasRenderingContext2D,m:Marker,key:boolean,ev:boolean,mo
   g.fillStyle=color;g.fillRect(x,y,full?3:2,height);
   const tx=x+pad,inner=width-2*pad,hy=full?14:9;
   g.textBaseline='middle';g.font='600 '+(full?12:10)+'px '+sans;g.fillStyle=color;
-  g.fillText(heading,tx,y+hy);
-  g.textAlign='right';g.font='bold '+(full?12:9)+'px '+mono;g.fillText(m.p.team,x+width-pad,y+hy);g.textAlign='left';
-  g.fillStyle=ink;g.font='bold '+nameSize+'px '+sans;g.fillText(fitted(g,m.name,inner),tx,y+(full?36:spacious?28:25));
-  if(showDetail){g.font='600 '+(full?15:11)+'px '+sans;g.fillStyle=role==='target'?'#caeef3':'#c4d1d7';
-    g.fillText(fitted(g,detailLine,inner),tx,y+(full?59:spacious?45:40));}
-  if(showStats){g.font='600 13px '+mono;g.fillStyle='#b1c4cf';g.fillText(fitted(g,stats,inner),tx,y+78);}
+  if(!full)g.fillText(heading,tx,y+hy);
+  g.textAlign='right';g.font='bold '+(full?11:9)+'px '+sans;
+  const badge=full?heading:m.p.team,badgeW=g.measureText(badge).width;
+  g.fillText(badge,x+width-pad,y+(full?18:hy));g.textAlign='left';
+  g.fillStyle=ink;g.font='bold '+nameSize+'px '+sans;
+  g.fillText(fitted(g,m.name,inner-(full?badgeW+5:0)),tx,y+(full?18:spacious?28:25));
+  if(showDetail){g.font='600 '+(full?12:11)+'px '+sans;g.fillStyle=role==='target'?'#caeef3':'#c4d1d7';
+    if(full&&floorW>inner){
+      const available=inner-g.measureText(' · '+stats).width;
+      detailLine=available>g.measureText('…').width?fitted(g,details,available)+' · '+stats:stats;
+    }
+    g.fillText(fitted(g,detailLine,inner),tx,y+(full?41:spacious?45:40));}
   function placeBox(w:number,h:number,short:boolean){
-    const box=place(m.point,w,h,area,occupied,role,short);if(box)occupied.push(box);return box;
+    const box=place(m.point,w,h,area,occupied,role,short,memory,m.p.steamid,sec);if(box)occupied.push(box);return box;
   }
 }
-function bubble(g:CanvasRenderingContext2D,marker:Marker|undefined,cue:Cue,mode:RenderMode,area:Rect,occupied:Rect[]){
+function bubble(g:CanvasRenderingContext2D,marker:Marker|undefined,cue:Cue,mode:RenderMode,area:Rect,occupied:Rect[],dead:boolean){
   const full=mode==='fullscreen',color=teamColor(cue.team);
   const maxW=Math.min(full?430:238,Math.max(154,area.w*.52)),pad=full?14:10;
   g.font='bold '+(full?22:14)+'px '+sans;const zh=wrap(g,cue.zh_text||'',maxW-pad*2,2);
   const zhW=Math.max(0,...zh.map(s=>g.measureText(s).width));
-  g.font=(full?'16px ':'12px ')+sans;const raw=wrap(g,cue.raw_text||'',maxW-pad*2,2);
+  g.font=(full?'16px ':'12px ')+sans;const raw=wrap(g,cue.raw_text||cue.en_text||'',maxW-pad*2,2);
   if(!zh.length&&!raw.length)raw.push('语音通话');
   const lineH=full?28:19,rawH=full?20:16,header=full?27:20;
   const name=cue.speaker||marker?.name||'COMMS';
-  const width=Math.ceil(Math.min(maxW,pad*2+Math.max(full?135:92,zhW,...raw.map(s=>g.measureText(s).width),g.measureText(name).width+26)));
+  const badge=dead?' · 阵亡观战':'';
+  const width=Math.ceil(Math.min(maxW,pad*2+Math.max(full?135:92,zhW,...raw.map(s=>g.measureText(s).width),g.measureText(name+badge).width+26)));
   const height=header+zh.length*lineH+raw.length*rawH+(full?8:6);
   const anchor=marker?.point??[area.x+area.w/2,area.y+area.h/2];
   let box:Rect|null=null;
-  if(full){
+  if(full||dead){
     // The spoken quote has its own lower-third channel, away from the engagement.
     const x=area.x+16,y=area.y+area.h-height-12;
     for(const px of [x,area.x+area.w-width-16,area.x+(area.w-width)/2]){
       const candidate={x:px,y,w:width,h:height};if(!occupied.some(r=>collide(r,candidate))){box=candidate;break;}
     }
   }
-  box??=place(anchor,width,height,area,occupied,undefined,false);if(!box)return;
+  if(!box&&!dead&&!full)box=place(anchor,width,height,area,occupied,undefined,false);
+  if(!box)return;
   occupied.push(box);const {x,y}=box;
-  if(marker&&!full)leader(g,anchor,box,color,12);
+  if(marker?.p.alive&&!full&&!dead)leader(g,anchor,box,color,12);
   g.fillStyle='#0c1923f4';g.fillRect(x,y,width,height);g.strokeStyle='#71889688';g.lineWidth=1;g.strokeRect(x+.5,y+.5,width-1,height-1);
   g.fillStyle=color;g.fillRect(x,y,3,height);const tx=x+pad,cy=y+(full?15:11);
   const bars=[4,8,11,6,8];bars.forEach((v,i)=>g.fillRect(tx+i*2.4,cy-v/2,1.5,v));
-  g.font='bold '+(full?13:11)+'px '+sans;g.fillText(fitted(g,name,width-pad*2-19),tx+18,cy);
+  g.font='bold '+(full?13:11)+'px '+sans;
+  const shown=fitted(g,name,width-pad*2-19-g.measureText(badge).width);
+  g.fillText(shown,tx+18,cy);
+  if(dead){g.fillStyle='#9babb1';g.fillText(badge,tx+18+g.measureText(shown).width,cy);}
   let by=y+header;
   g.font='bold '+(full?22:14)+'px '+sans;g.fillStyle='#f6f5ef';for(const s of zh){g.fillText(s,tx,by+lineH*.43);by+=lineH;}
   g.font=(full?'16px ':'12px ')+sans;g.fillStyle='#bdced7';for(const s of raw){g.fillText(s,tx,by+rawH*.4);by+=rawH;}
+  return true;
 }
 export function drawAudit(g:CanvasRenderingContext2D,cue:Cue,width:number,height:number):Rect|null{
   const fact=cue.fact_check;if(!fact)return null;
-  const color=fact.verdict==='accurate'?'#99ddc5':'#ffb18d',box={x:9,y:height-62,w:width-18,h:53};
+  const [kind]=verdict(fact.verdict);
+  const color=kind==='accurate'?'#8ed3b6':kind==='false'?'#ffaaa2':'#f6b97a',box={x:9,y:height-62,w:width-18,h:53};
   g.save();g.fillStyle='#10202bf4';g.fillRect(box.x,box.y,box.w,box.h);
   g.fillStyle=color;g.fillRect(box.x,box.y,3,box.h);
   g.textAlign='left';g.textBaseline='middle';g.font='bold 11px '+sans;
@@ -207,7 +225,7 @@ export function drawAudit(g:CanvasRenderingContext2D,cue:Cue,width:number,height
   g.fillStyle=color;g.fillText(fitted(g,fact.truth,box.w-81),box.x+69,box.y+36);g.restore();return box;
 }
 export function drawLabels(g:CanvasRenderingContext2D,markers:Marker[],cues:Cue[],focus:string|undefined,
-  evidence:Set<string>,w:number,h:number,reserved:Rect[],mode:RenderMode='web'){
+  evidence:Set<string>,w:number,h:number,reserved:Rect[],mode:RenderMode='web',memory?:LabelMemory,sec=0,deadIds=new Set<string>()){
   const pad=mode==='fullscreen'?10:5,area={x:pad,y:pad,w:w-pad*2,h:h-pad*2};
   const talkers=new Set(cues.map(c=>c.steamid));
   const key=(m:Marker)=>!!m.role||evidence.has(m.p.steamid)||focus===m.p.steamid;
@@ -217,8 +235,8 @@ export function drawLabels(g:CanvasRenderingContext2D,markers:Marker[],cues:Cue[
   })];
   const rank=(m:Marker)=>evidence.has(m.p.steamid)?6:m.role==='target'?5:m.role==='focus'||m.p.steamid===focus?4:m.role==='caller'?3:m.role?2:1;
   const sorted=[...markers].sort((a,b)=>rank(b)-rank(a));
+  const displayed:Cue[]=[];
   g.save();g.textAlign='left';g.textBaseline='middle';
-  for(const m of sorted.filter(key))nameplate(g,m,true,evidence.has(m.p.steamid),mode,area,occupied,m.p.steamid===focus);
   if(mode!=='pip'){
     // Keep the middle of the reported line of play visible beneath live subtitles.
     const keyed=markers.filter(m=>key(m)&&m.p.alive);
@@ -231,17 +249,21 @@ export function drawLabels(g:CanvasRenderingContext2D,markers:Marker[],cues:Cue[
         corridors.push({x:a[0]+(b[0]-a[0])*t-5,y:a[1]+(b[1]-a[1])*t-5,w:10,h:10});
       }
     }
-    occupied.push(...corridors);
+    const quoteArea=[...occupied,...corridors];
     const spoken=new Set<string>();
     for(const cue of cues){
       if(spoken.has(cue.steamid))continue;
       const marker=markers.find(m=>m.p.steamid===cue.steamid);
-      if(mode==='fullscreen'&&!marker?.role)continue;
-      bubble(g,marker,cue,mode,area,occupied);spoken.add(cue.steamid);
-      if(mode==='fullscreen')break;
+      if(bubble(g,marker,cue,mode,area,quoteArea,deadIds.has(cue.steamid))){
+        occupied.push(quoteArea[quoteArea.length-1]);
+        spoken.add(cue.steamid);displayed.push(cue);
+        if(mode==='fullscreen')break;
+      }
     }
   }
+  for(const m of sorted.filter(key))nameplate(g,m,true,evidence.has(m.p.steamid),mode,area,occupied,m.p.steamid===focus,memory,sec);
   if(mode==='web')for(const m of sorted.filter(m=>!key(m)&&!talkers.has(m.p.steamid)))
-    nameplate(g,m,false,false,mode,area,occupied,false);
+    nameplate(g,m,false,false,mode,area,occupied,false,memory,sec);
   g.restore();
+  return displayed;
 }

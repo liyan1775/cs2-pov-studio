@@ -28,7 +28,7 @@ function ray(g:CanvasRenderingContext2D,x:number,y:number,dx:number,dy:number) {
   g.beginPath();g.moveTo(x,y);g.lineTo(dx,dy);g.stroke();
 }
 export function unitRadius(mode:RenderMode,important:boolean){
-  return mode==='fullscreen'?(important?16:7):mode==='pip'?(important?8:4):(important?12:8);
+  return mode==='fullscreen'?(important?16:10.5):mode==='pip'?(important?8:5.5):(important?12:8.5);
 }
 // The white weapon shape stays upright; the notch and light cone carry world yaw.
 function weaponGlyph(g:CanvasRenderingContext2D,weapon:string,r:number,number:number){
@@ -38,7 +38,12 @@ function weaponGlyph(g:CanvasRenderingContext2D,weapon:string,r:number,number:nu
     g.beginPath();g.moveTo(-7,-3.8);g.lineTo(7.3,-3.8);g.lineTo(7.3,-1);g.lineTo(.2,-.5);
     g.lineTo(-1,1.5);g.lineTo(-2,2);g.lineTo(-2.5,5.5);g.lineTo(-6,5.5);g.lineTo(-5,0);g.lineTo(-7,0);g.fill();
     g.beginPath();g.arc(-1.4,.5,1.8,0,Math.PI);g.stroke();
-  }else if(/rifle|47|m4|sg|aug|famas|galil|awp|ssg|mp[579]|mac|ump|bizon|90|nova|mag-?7|xm10|scout|scar|g3sg|negev|m249|sawed|ak/.test(w)){
+  }else if(/awp|ssg|scar|g3sg|scout/.test(w)){
+    g.fillRect(-8,-1.7,12,2.8);g.fillRect(3,-1.45,7.5,1.25);
+    g.fillRect(-3,-4.5,5.8,1.6);g.fillRect(-1.8,-3.5,1.3,2);
+    g.beginPath();g.moveTo(-8,-1);g.lineTo(-10,0);g.lineTo(-10,3.4);
+    g.lineTo(-4,1);g.lineTo(-4,3.4);g.lineTo(-2,3.4);g.lineTo(-1.4,.4);g.fill();
+  }else if(/rifle|47|m4|sg|aug|famas|galil|mp[579]|mac|ump|bizon|90|nova|mag-?7|xm10|negev|m249|sawed|ak/.test(w)){
     g.beginPath();g.moveTo(-9,-2);g.lineTo(-5,-2);g.lineTo(-4,-3.4);g.lineTo(4,-3.4);
     g.lineTo(5,-2.2);g.lineTo(9,-2.2);g.lineTo(9,-.7);g.lineTo(4,-.7);g.lineTo(3,.3);g.lineTo(1,.3);
     g.lineTo(2.2,4.2);g.lineTo(.2,4.8);g.lineTo(-2,1);g.lineTo(-3,1);g.lineTo(-4,4);g.lineTo(-6,4);
@@ -66,10 +71,9 @@ export function player(g:CanvasRenderingContext2D,pos:Point,p:Position,number:nu
     g.strokeStyle=key?color:'#91a9b4';g.lineWidth=key?2.6:1.6;
     const cross=key?r*.62:3.4;
     ray(g,-cross,-cross,cross,cross);ray(g,cross,-cross,-cross,cross);
-    if(age<1.4||key)cornerSight(g,r+2,3.5,color);
     g.restore();return;
   }
-  const opacity=g.globalAlpha*(extra.ghost ? .34 : mode!=='web'&&!key ? .48 : 1);
+  const opacity=g.globalAlpha*(extra.ghost ? .56 : key ? 1 : .82);
   g.globalAlpha=opacity;
   const length=r*(key?4.8:3.2);
   g.save();g.rotate(angle);
@@ -86,7 +90,7 @@ export function player(g:CanvasRenderingContext2D,pos:Point,p:Position,number:nu
   disk(g,0,0,r);g.fillStyle=face;g.fill();
   if(extra.ghost)g.setLineDash([2,3]);
   ring(g,0,0,r+1,damage?'#fff1e0':focus?'#f5f5e6':'#152932',focus?1.9:1.15);g.setLineDash([]);
-  if(r>=8)weaponGlyph(g,p.weapon,r,number);
+  weaponGlyph(g,p.weapon,r,number);
   if(p.flashed>0)ring(g,0,0,r+3,'#fffbd4',1.75);
   if(evidence||extra.role==='target')cornerSight(g,r+4,mode==='pip'?3.2:5.1,evidence?'#ffad85':color);
   if(key||p.hp<100){
@@ -124,7 +128,7 @@ export function cooperation(g:CanvasRenderingContext2D,a:Point,b:Point,sec:numbe
 }
 
 const lifetime:Record<string,number>={smoke:18,flash:1.25,he:.85,molotov:7,weapon_fire_burst:.19,
-  kill:1.65,hurt:.30,bomb_planted:2.4,bomb_defused:3.2,bomb_begindefuse:1.9};
+  kill:1.65,hurt:.30,bomb_planted:2.4,bomb_defused:3.2,bomb_begindefuse:10};
 const firearms=new Set(('ak47 aug awp bizon cz75a deagle elite famas fiveseven g3sg1 galilar glock hkp2000 m249 m4a1 '+
   'm4a1_silencer mac10 mag7 mp5sd mp7 mp9 negev nova p250 p90 revolver sawedoff scar20 sg556 ssg08 tec9 ump45 usp_silencer xm1014').split(' '));
 export const hasGunTrace=(event:MatchEvent)=>firearms.has((event.weapon||'').toLowerCase().replace(/^weapon_/,''));
@@ -142,7 +146,7 @@ function plume(type:Plume){
 }
 function utility(g:CanvasRenderingContext2D,type:Plume,x:number,y:number,r:number,age:number,seed:number){
   const tex=plume(type),life=lifetime[type],fade=Math.min(1,(life-age)/(type==='smoke'?2.4:.7));
-  g.save();g.translate(x,y);g.globalAlpha=fade;
+  g.save();g.translate(x,y);g.globalAlpha*=fade;
   if(type==='smoke'||type==='molotov'){
     const smoke=type==='smoke',count=smoke?8:7;
     for(let i=0;i<count;i++){
@@ -168,39 +172,50 @@ export function eventMark(g:CanvasRenderingContext2D,e:MatchEvent,sec:number,pro
   const age=sec-e.sec,life=lifetime[e.type]??0;if(age<0||age>=life)return;
   const actor=positions.find(p=>p.steamid===e.actor_steamid);
   const actorPos:Vec3|undefined=e.actor_pos??(actor?[actor.x,actor.y,actor.z]:undefined);
-  const victim=e.victim_pos,isUtil=['smoke','flash','he','molotov'].includes(e.type);
-  const primary=isUtil?(replay?e.pos:e.pos??victim??actorPos):(e.type==='kill'||e.type==='hurt'?victim??actorPos:e.pos??actorPos);
-  if(!primary||!onFloor(primary[2]))return;
+  const hit=positions.find(p=>p.steamid===e.victim_steamid);
+  const victim:Vec3|undefined=e.victim_pos??(hit?[hit.x,hit.y,hit.z]:undefined);
+  const isUtil=['smoke','flash','he','molotov'].includes(e.type);
+  const combat=e.type==='kill'||e.type==='hurt';
+  const primary=isUtil?e.pos:(combat?victim??actorPos:e.pos??actorPos);
+  if(!primary)return;
+  const remote=!onFloor(primary[2]),actorHere=!!actorPos&&onFloor(actorPos[2]);
+  if(remote&&!isUtil&&!(combat&&actorHere))return;
   const [x,y]=project(primary[0],primary[1]);g.save();
   if(isUtil){
     const type=e.type as Plume;
     const extent={smoke:145,flash:220,he:175,molotov:155}[type];
     const growth=Math.min(1,.18+age*(type==='smoke'?2.2:5.0));
+    if(remote){g.globalAlpha=.40;g.setLineDash([3,4]);}
     utility(g,type,x,y,Math.max(5,extent*pxPerUnit*growth),age,e.tick%131);
   }else if(e.type.startsWith('bomb_')){
-    g.globalAlpha=1-age/life;
-    ring(g,x,y,10+age*17,e.type==='bomb_planted'?'#f7cc80':CT_COLOR,2);
+    const defusing=e.type==='bomb_begindefuse',phase=defusing?age%1:age;
+    g.globalAlpha=defusing?1-phase*.8:1-age/life;
+    ring(g,x,y,10+phase*17,e.type==='bomb_planted'?'#f7cc80':CT_COLOR,2);
   }else{
     const traceLife=replay&&e.type==='kill'?.62:.17;
-    if(actorPos&&hasGunTrace(e)&&age<traceLife&&onFloor(actorPos[2])){
+    const color=teamColor(e.actor_team??actor?.team??'CT');
+    if(actorPos&&hasGunTrace(e)&&age<traceLife){
       const a=project(actorPos[0],actorPos[1]),yaw=-(actor?.yaw??0)*Math.PI/180;
       const b=victim?project(victim[0],victim[1]):[a[0]+Math.cos(yaw)*78,a[1]+Math.sin(yaw)*78];
-      g.globalAlpha=1-age/traceLife;const grad=g.createLinearGradient(a[0],a[1],b[0],b[1]);
-      grad.addColorStop(0,'#fba85844');grad.addColorStop(.68,'#ffe0ad');grad.addColorStop(1,'#fff8d7');
-      if(replay&&e.type==='kill'){
-        g.strokeStyle='#f7ac5f85';g.lineWidth=7;ray(g,...a,b[0],b[1]);
-      }
-      g.strokeStyle=grad;g.lineWidth=replay&&e.type==='kill'?3:1.8;ray(g,...a,b[0],b[1]);
+      const mid:Point=[(a[0]+b[0])/2,(a[1]+b[1])/2],bright=1-age/traceLife;
+      const stroke=(start:Point,end:Point,ghost:boolean)=>{
+        g.globalAlpha=bright*(ghost?.52:1);g.setLineDash(ghost?[5,4]:[]);
+        if(replay&&e.type==='kill'){g.strokeStyle=color+'68';g.lineWidth=6;ray(g,...start,...end);}
+        g.strokeStyle=color;g.lineWidth=e.type==='kill'?2.5:1.8;ray(g,...start,...end);
+      };
+      stroke(a,mid,!actorHere);stroke(mid,[b[0],b[1]],remote);
+      g.setLineDash([]);
     }
     if(e.type==='kill'){
-      g.translate(x,y);g.globalAlpha=1-age/life;
-      cornerSight(g,9+age*9,6,'#ffb58c');g.strokeStyle='#fff0d8';g.lineWidth=2;
-      ray(g,-4,-4,4,4);ray(g,4,-4,-4,4);
+      g.translate(x,y);g.globalAlpha=(1-age/life)*(remote?.60:1);
+      if(remote)g.setLineDash([3,2]);
+      g.strokeStyle=color;g.lineWidth=2.2;
+      ray(g,-6,-6,6,6);ray(g,6,-6,-6,6);
     }
   }g.restore();
 }
 
-export function bombMark(g:CanvasRenderingContext2D,bomb:Frame['bomb'],sec:number,project:Project){
+export function bombMark(g:CanvasRenderingContext2D,bomb:Frame['bomb'],sec:number,project:Project,otherFloor?:'upper'|'lower'){
   if(!bomb?.pos||!['carried','dropped','planted','planting','defusing','defused'].includes(bomb.state))return;
   let [x,y]=project(bomb.pos[0],bomb.pos[1]);g.save();
   if(bomb.state==='carried'){x+=13;y-=13;}
@@ -208,11 +223,15 @@ export function bombMark(g:CanvasRenderingContext2D,bomb:Frame['bomb'],sec:numbe
   if(['planted','planting','defusing'].includes(bomb.state)){
     for(const shift of [0,.5]){
       const t=(sec*(bomb.state==='defusing'?1.4:.8)+shift)%1;
-      g.globalAlpha=.88*(1-t);ring(g,x,y,8+t*24,color,1.8);
+      g.globalAlpha=(otherFloor?.47:.88)*(1-t);ring(g,x,y,8+t*24,color,1.8);
     }
   }
-  g.globalAlpha=1;g.fillStyle='#152328';g.strokeStyle=color;g.lineWidth=1.15;
+  g.globalAlpha=otherFloor?.65:1;g.fillStyle='#152328';g.strokeStyle=color;g.lineWidth=1.15;
+  if(otherFloor)g.setLineDash([3,2]);
   g.fillRect(x-8,y-5,16,10);g.strokeRect(x-8,y-5,16,10);
   g.fillStyle=color;g.font='bold 8px '+mono;g.textBaseline='middle';g.textAlign='center';g.fillText('C4',x,y+.4);
+  if(otherFloor){
+    g.font='bold 11px '+sans;g.textAlign='left';g.fillText(otherFloor==='lower'?'↓ 下层':'↑ 上层',x+11,y);
+  }
   g.restore();
 }

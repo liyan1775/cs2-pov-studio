@@ -1,5 +1,7 @@
 import { loadFolder } from './bundle'
 import { Radar } from './radar'
+import { checkCleanCaption } from './clean-captions'
+import { cueEnd } from './cue-timing'
 import type { RadarOptions } from './radar'
 
 interface Shot {
@@ -15,6 +17,7 @@ const canvas = document.querySelector('canvas')!
 const radar = new Radar(canvas)
 let shot: Shot | undefined
 let options: RadarOptions
+let intervals: Record<string, [number,number][]> = Object.create(null)
 
 async function prepare(request: Omit<Shot, 'speed'> & { speed?: number }) {
   const speed = request.speed ?? 1
@@ -31,7 +34,7 @@ async function prepare(request: Omit<Shot, 'speed'> & { speed?: number }) {
   for (const frame of bundle.frames) roundEnd = Math.max(roundEnd, frame.sec)
   for (const event of bundle.events) roundEnd = Math.max(roundEnd, event.sec)
   for (const cue of bundle.cues) {
-    if (cue.round_num === round.round_num) roundEnd = Math.max(roundEnd, cue.match_end_sec)
+    if (cue.round_num === round.round_num) roundEnd = Math.max(roundEnd, cue.replay_end_sec ?? cueEnd(cue))
   }
   for (const hook of bundle.hooks) {
     if (hook.round_num === round.round_num) roundEnd = Math.max(roundEnd, hook.match_end_sec)
@@ -50,15 +53,23 @@ async function prepare(request: Omit<Shot, 'speed'> & { speed?: number }) {
     document.fonts.load('italic 700 24px "Barlow Condensed"')
   ])
   shot = { ...request, speed }
+  intervals = Object.create(null)
 }
 
 function frame(index: number) {
   if (!shot || !Number.isSafeInteger(index) || index < 0) throw new Error('无效的输出帧')
   const sec = shot.start + index * shot.speed / 60
-  if (sec >= shot.end) throw new Error('帧超出选中片段')
+  if (sec > shot.end + 1e-6) throw new Error('帧超出选中片段')
   radar.draw(sec, options)
+  for (const cue of radar.visibleCaptions) {
+    checkCleanCaption(cue)
+    const spans = intervals[cue.cue_id] ??= []
+    const last = spans.at(-1)
+    if (last && last[1] === index) last[1]++
+    else spans.push([index,index+1])
+  }
   // A lossless canvas snapshot completes before the next demo time is requested.
   return canvas.toDataURL('image/png').slice('data:image/png;base64,'.length)
 }
 
-Object.assign(window, { cutaway: { prepare, frame } })
+Object.assign(window, { cutaway: { prepare, frame, captionIntervals: () => intervals } })

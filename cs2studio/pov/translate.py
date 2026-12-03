@@ -14,15 +14,19 @@ from itertools import batched
 
 from cs2studio.storage import read_json, write_json
 from .batch_audio import transcribe_clips
+from .call_evidence import project_evidence
 from .context import MatchContext
 from .providers import AudioProvider, ModelCapacityError, ReplyFormatError
-from .review_guard import focus_player, is_loud_live, protect
+from .review_guard import flag_placeholders, focus_player, is_loud_live, protect
 
 
 def publish_comms(bundle, script):
     """The public bundle projection always comes from the editorial master."""
-    report = {field: script[field] for field in ("schema_version", "cues", "hooks", "provider",
+    report = {field: script[field] for field in ("schema_version", "hooks", "provider", "selected_hook", "focus_steamid",
               "translated_rounds") if field in script}
+    report["cues"] = project_evidence(bundle, script["cues"])
+    if (script.get("highlight_edit") or {}).get("focus_steamid"):
+        report["highlight_edit"] = {"focus_steamid": script["highlight_edit"]["focus_steamid"]}
     report["models_used"] = dict(Counter(c["model"] for c in script["cues"] if c.get("model")))
     write_json(bundle / "comms_enriched.json", report)
 
@@ -129,7 +133,7 @@ def _validate(data, allow_abstention=False):
         raise ValueError("听译回复的英文字幕必须是文本")
     if "en_text" in data:
         result["en_text"] = data["en_text"]
-    return result
+    return flag_placeholders(result)
 
 
 def round_selection(value):

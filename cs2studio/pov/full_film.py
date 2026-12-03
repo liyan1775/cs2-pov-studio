@@ -170,6 +170,9 @@ def build_film(dest, mode, clean_replay, review_replay, replay_meta, hook_start)
                     *((offset+a, offset+b, c) for a,b,c in body)]
         all_cuts = [*hook_cuts, *((offset+a, offset+b) for a,b in cuts)] if review else []
         ass, srt = captions(all_rows, all_cuts, review)
+        if not review:
+            # Keep the reusable section ASS header stable, omit the unused review style on delivery.
+            ass = "\n".join(line for line in ass.splitlines() if not line.startswith("Style: Check,")) + "\n"
         for ext, data in (("ass",ass), ("srt",srt)):
             (work / ext).write_text(data, encoding="utf-8-sig")
             (work / ext).replace(dest / f"{name}.{ext}")
@@ -182,4 +185,13 @@ def build_film(dest, mode, clean_replay, review_replay, replay_meta, hook_start)
             "cached_sections": [path.name for path in parts]})
         if review:
             review_list(dest, script, all_rows, all_cuts, omitted, offset)
+        else:
+            showcase = dest / "showcase"
+            showcase.mkdir(exist_ok=True)
+            hook.replace(showcase / "hook_showcase_clean.mp4")
+            write_json(dest / "verification/full_final_timing.json", {
+                "body_start_sec": offset, "replay_start_sec": 18.35, "omitted_source_cues": omitted,
+                "rows": [{"start_sec": a, "end_sec": b, "cue_id": c["cue_id"], "round": c["round_num"],
+                          "speaker": c["speaker"], "confidence": c["confidence"]}
+                         for a, b, c in all_rows]})
     return dest / f"{name}.mp4"

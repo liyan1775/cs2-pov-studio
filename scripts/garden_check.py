@@ -2,6 +2,7 @@
 import ast
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def check():
     issues = []
+    frontend = sorted((ROOT / "theater/src").rglob("*.ts"))
+    frontend.extend(sorted((ROOT / "theater/tools").glob("*.mjs")))
+    for path in frontend:
+        body = path.read_text(encoding="utf-8-sig")
+        if len(body.splitlines()) > 600:
+            issues.append(f"{path.relative_to(ROOT)}: {len(body.splitlines())} > 600 lines")
+        imports = re.finditer(r"""\b(?:from\s*|(?:import|require)\s*\(?\s*)["']([^"']+)["']""", body)
+        for match in imports:
+            if "cs2studio" in match[1].replace(chr(92), "/").split("/"):
+                issues.append(f"{path.relative_to(ROOT)} depends on cs2studio")
     for path in [ROOT / "AGENTS.md", ROOT / "docs/charter.md", ROOT / "docs/HANDOFF.md",
                  *sorted((ROOT / "cs2studio").rglob("*.py"))]:
         body = path.read_text(encoding="utf-8-sig")

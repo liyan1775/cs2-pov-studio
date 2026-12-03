@@ -1,3 +1,4 @@
+import { cueStart, cueEnd, kept } from './cue-timing'
 import type { Bundle, Cue, Hook, MatchEvent, Round } from './types'
 import { el, esc, input, clock, preciseClock, icon, verdict } from './ui'
 
@@ -5,7 +6,7 @@ type Entry={start:number; title:string; detail:string; speaker:string; team?:str
 const filters=['全部','关键指挥','报点打假','残局','击杀']
 export function hasAudit(cue:Cue){
   const fact=cue.fact_check
-  return cue.keep!==false&&!!fact?.claim?.trim()&&!!fact.truth?.trim()&&fact.verdict!=='not_applicable'
+  return kept(cue)&&!!fact?.claim?.trim()&&!!fact.truth?.trim()&&fact.verdict!=='not_applicable'
 }
 const topics=[['闪','闪光','flash','给闪'],['烟','烟雾','smoke'],['拆包','拆弹','defuse','拆除'],['残局','clutch','一打','1v'],['补枪','trade','交叉'],['误报','打假','假拆','审计','fact'],['击杀','kill','击倒']]
 function matchText(entry:Entry,query:string){
@@ -36,7 +37,7 @@ export class Intel {
       const button=(e.target as HTMLElement).closest('button')
       if(!button)return
       if(button.dataset.nav){this.index=(this.index+Number(button.dataset.nav)+this.audits.length)%this.audits.length;this.auditCard()}
-      else if(this.audits[this.index]){const cue=this.audits[this.index];this.jump(cue.match_start_sec,false,cue)}
+      else if(this.audits[this.index]){const cue=this.audits[this.index];this.jump(cueStart(cue),false,cue)}
     }
   }
   setRound(bundle:Bundle,round:Round){
@@ -49,7 +50,7 @@ export class Intel {
     this.nowCue=undefined;this.lastAudit=undefined;this.filter='全部';input('search').value=''
     const disputed=this.audits.findIndex(c=>['false','exaggerated'].includes(verdict(c.fact_check!.verdict)[0]))
     this.index=Math.max(0,disputed)
-    this.entries=this.cues.filter(c=>c.keep!==false).map(c=>({start:c.match_start_sec,title:c.zh_text||'语音未附译文',detail:c.raw_text,speaker:c.speaker,team:c.team,keywords:[c.tactical_note,c.fact_check?.truth,c.fact_check?.claim].join(' '),tags:[...(c.importance==='key'?['关键指挥']:[]),...(hasAudit(c)?['报点打假']:[]),...(/残局|假拆|clutch/i.test(c.tactical_note+c.zh_text)?['残局']:[])],cue:c}))
+    this.entries=this.cues.filter(kept).map(c=>({start:cueStart(c),title:c.zh_text||'语音未附译文',detail:c.raw_text,speaker:c.speaker,team:c.team,keywords:[c.tactical_note,c.fact_check?.truth,c.fact_check?.claim].join(' '),tags:[...(c.importance==='key'?['关键指挥']:[]),...(hasAudit(c)?['报点打假']:[]),...(/残局|假拆|clutch/i.test(c.tactical_note+c.zh_text)?['残局']:[])],cue:c}))
     this.entries.push(...this.hooks.map(h=>({start:h.match_start_sec,title:h.title,detail:h.reason,speaker:'高光',tags:[/残局|假拆|clutch/i.test(h.title+h.reason)?'残局':'关键指挥'],keywords:'',hook:h})))
     this.entries.push(...this.events.filter(e=>e.type==='kill').map(e=>({start:e.sec,title:(e.actor_name||'未知选手')+' 击杀 '+(e.victim_name||'对手'),detail:[e.weapon,e.victim_place].filter(Boolean).join(' · '),tags:['击杀'],speaker:'击杀',team:e.actor_team,keywords:''})))
     const windows=this.hooks.filter(h=>/残局|假拆|clutch/i.test(h.title+h.reason))
@@ -93,12 +94,12 @@ export class Intel {
     const c=this.audits[this.index],f=c?.fact_check,box=el('audit-body')
     if(!f){box.innerHTML='<p class="empty">本回合未附报点核验。</p>';return}
     const [kind,label]=verdict(f.verdict)
-    box.innerHTML='<button class="audit-entry" title="定格核对站位"><div class="audit-top"><span class="pill '+kind+'">'+label+'</span><span class="audit-speaker">'+esc(c.speaker)+'</span><time class="audit-time">'+icon('pin')+preciseClock(c.match_start_sec-this.start)+'</time></div><div class="evidence"><small>口报</small><span>'+esc(f.claim)+'</span></div><div class="evidence truth"><small>实测</small><strong>'+esc(f.truth)+'</strong></div></button><div class="audit-nav"><button class="locate">'+icon('focus')+'定格核对</button><div><button data-nav="-1" aria-label="上一条审计">‹</button><span>'+(this.index+1)+' / '+this.audits.length+'</span><button data-nav="1" aria-label="下一条审计">›</button></div></div>'
+    box.innerHTML='<button class="audit-entry" title="定格核对站位"><div class="audit-top"><span class="pill '+kind+'">'+label+'</span><span class="audit-speaker">'+esc(c.speaker)+'</span><time class="audit-time">'+icon('pin')+preciseClock(cueStart(c)-this.start)+'</time></div><div class="evidence"><small>口报</small><span>'+esc(f.claim)+'</span></div><div class="evidence truth"><small>实测</small><strong>'+esc(f.truth)+'</strong></div></button><div class="audit-nav"><button class="locate">'+icon('focus')+'定格核对</button><div><button data-nav="-1" aria-label="上一条审计">‹</button><span>'+(this.index+1)+' / '+this.audits.length+'</span><button data-nav="1" aria-label="下一条审计">›</button></div></div>'
   }
   update(time:number,cue?:Cue,locked?:Cue){
     const hook=this.hooks.filter(h=>h.match_start_sec<=time&&time<h.match_end_sec).at(-1)
     if(hook!==this.activeHook||cue!==this.nowCue){this.activeHook=hook;this.detail(cue,hook);this.highlight()}
-    const audit=locked||this.audits.find(c=>c.match_start_sec<=time&&time<c.match_end_sec)
+    const audit=locked||this.audits.find(c=>cueStart(c)<=time&&time<cueEnd(c))
     if(audit&&audit!==this.lastAudit){this.index=this.audits.indexOf(audit);this.auditCard()}
     this.lastAudit=audit
     return hook

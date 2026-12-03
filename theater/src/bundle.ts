@@ -10,6 +10,7 @@ interface Editorial {
   cues: Cue[]
   hooks?: Hook[]
   selected_hook?: string
+  focus_steamid?: string
   highlight_edit?: { focus_steamid?: string }
 }
 
@@ -95,11 +96,23 @@ function validEvent(event: MatchEvent) {
 
 async function parseBundle(read: ReadFile, options: ReadOptions = {}): Promise<Bundle> {
   const editorial = async () => {
+    const shared = await readJson<Editorial>(read, 'comms_enriched.json', true)
     if (options.readScript) {
-      const draft = await readJson<Editorial>(read, 'script.json', true)
-      if (draft) return draft
+      const master = await readJson<Editorial>(read, 'script.json', true)
+      if (master && !shared) return master
+      if (master && shared) {
+        // Before automatic publication a human patch could leave the projection stale.
+        // Keep that edit and accept derived evidence only for the same spoken claim.
+        const published = new Map(shared.cues.map(c => [c.cue_id, c]))
+        const cues = master.cues.map(c => {
+          const p = published.get(c.cue_id)
+          if (!p || !sameCall(c,p)) return c
+          return {...p, ...c, evidence_steamids: p.evidence_steamids ?? c.evidence_steamids}
+        })
+        return {...shared, ...master, cues}
+      }
     }
-    return readJson<Editorial>(read, 'comms_enriched.json', true)
+    return shared
   }
   const [match, rounds, events, frames, manifest, enriched] = await Promise.all([
     readJson<Match>(read, 'match.json'),
@@ -153,7 +166,13 @@ async function parseBundle(read: ReadFile, options: ReadOptions = {}): Promise<B
   hooks.sort((a, b) => a.match_start_sec - b.match_start_sec)
   return { match, rounds, events, frames, tracks, cues, hooks, audio,
     selectedHookId: typeof enriched?.selected_hook === 'string' ? enriched.selected_hook : undefined,
-    focusSteamid: typeof enriched?.highlight_edit?.focus_steamid === 'string' ? enriched.highlight_edit.focus_steamid : undefined }
+    focusSteamid: enriched?.highlight_edit?.focus_steamid ?? enriched?.focus_steamid }
+}
+
+function sameCall(a: Cue, b: Cue) {
+  const fields = ['round_num','match_start_sec','offset_sec','steamid','team','raw_text','en_text','zh_text'] as const
+  return fields.every(key => a[key] === b[key]) && a.fact_check?.verdict === b.fact_check?.verdict &&
+    a.fact_check?.truth === b.fact_check?.truth && a.fact_check?.claim === b.fact_check?.claim
 }
 
 export async function loadFolder(files: FileList | readonly File[], options: Pick<ReadOptions, 'round' | 'includeAudio'> = {}): Promise<Bundle> {

@@ -1,23 +1,26 @@
-# 当前交接 · 2026-12-03
+# 当前交接 · 2026-12-04
 
-## 新仓审阅入口
+## 可投稿终版
 
-- 从[英文首页](../README.md)或[简体中文首页](../README.zh-CN.md)进入。两版均含真实开篇画面、同回合四句的离线开销对比、无云端调用的 Track A 演练和 Track B 导入步骤。
-- [Apache-2.0 正文](../LICENSE)与[第三方归属](../NOTICE)随源码分发；地图底图、字体和实拍预览各有权利归属。服务配置从[空模板](../.env.example)复制。
-- [旧仓置顶公告](MIGRATION_NOTICE_OLD_REPO.md)留有新仓和展示视频地址占位符。发布前由维护者填入正式链接。
-- 可发布清单取自 Git 已跟踪文件加未被忽略的新文件，排除本地配置、缓存、比赛包和原视频。可审阅源码快照位于本地 `workspace_data/release/cs2-pov-studio-source.zip`。
-- 当前源文件已脱敏。旧提交的项目说明留有私人绝对路径，最早见 `5c7664d` 的 AGENTS.md；全部六个旧快照均继承此路径，提交作者元数据也含本机账户标识。维护者在首次公开前决定是否从干净快照创建首提交。
-- 本地验收入口为 `python scripts/garden_check.py`；影院在 `theater/` 下执行 `npm ci`、`npm run build`。新克隆的内置编排场景依赖本地生成的合成 WAV；首次体验请导入首页演练生成的比赛包。
+| 比赛 | 成片 | 实测响度 | 投稿包与画面核验 |
+| --- | --- | --- | --- |
+| ZywOo · Nuke 13–7 | [19:58.117 · 1280×720 · 60 fps](../workspace_data/real_matches/zywoo_nuke/full_final_release.mp4) | −17.1 LUFS | [投稿文案和封面目录](../workspace_data/real_matches/zywoo_nuke/bilibili_upload/BILIBILI_UPLOAD_KIT.md) · [12 帧复盘](../workspace_data/real_matches/zywoo_nuke/verification/final_hook_2d_strip.jpg) |
+| w0nderful 与 jL · Mirage 13–8 | [21:17.783 · 1920×1080 · 60 fps](../workspace_data/real_matches/wonderful_jl_mirage/full_final_release.mp4) | −16.9 LUFS | [投稿文案和封面目录](../workspace_data/real_matches/wonderful_jl_mirage/bilibili_upload/BILIBILI_UPLOAD_KIT.md) · [12 帧复盘](../workspace_data/real_matches/wonderful_jl_mirage/verification/final_hook_2d_strip.jpg) |
 
-## ZywOo · Nuke 全场审校（本地素材）
+- 两场已通过全长音视频解码。与 MP4 同名的 SRT、ASS 使用终版时间轴。Mirage 正片包含 428 条台词，[跨剪辑点截图](../workspace_data/real_matches/wonderful_jl_mirage/verification/final_cross_cut_cues.jpg)可核对 c721、c1088。
+- 每份投稿文案旁有三张可选 JPG 封面，含 POV 实战、2D 复盘及双画面对照。单独查看开场可播放比赛目录中的 `showcase/hook_showcase_clean.mp4`。
 
-- 本地验收目录为 `workspace_data/real_matches/zywoo_nuke/`。打开其中的 `full_review_preview.mp4`（19:58），按同目录 `REVIEW_CHECKLIST.md` 跳到两条琥珀字幕或 R19 后补九句。
-- 全 20 回合 318/318 条同队发言已定稿：百炼 296 条、原生精听 22 条。#c329、#c338 保留创始人改字。#c314、#c350、#c530 已听核无实词并关闭。
-- 18 秒第一视角之后播放 1.5× 战术复盘并混入原速干声。正片从 00:28.983 开始。上屏 269 条，49 条未入画的逐句原因见本地 `verification/full_review_timing.json`。
-- 待听校的 #c049（01:53.361）、#c109（03:39.847）保留琥珀样式。返工用 `pov patch` 改正式 `bundle/script.json`，随后从项目根运行 `.\.venv\Scripts\python.exe scripts/render_nuke_full.py --mode final`。只验 318 条覆盖可加 `--check-only`。
-- 本地 `verification/prompt_benchmark.json` 记录同回合 batch=4、workers=3 的估算；前缀复用和按回合模拟调度的独立复核见 `verification/independent_318_dispatch.json`。
+## 两场比赛的制作入口
 
-## 接手入口
+- 比赛、原片、定稿和导出文件都在本机项目目录 `workspace_data/real_matches/` 下。Mirage 使用 `wonderful_jl_mirage/`，Nuke 使用 `zywoo_nuke/`。
+- 两场先看一段保留原声的 3D 实战，再看同一时段的 1.5× 有声战术复盘，最后接全场正片。2D 气泡跟随原速分轨干声，按实际绘制帧记录起止。
+- Mirage R18 的逐帧复核覆盖双杀、jL- 阵亡观战和 B 二楼报点。Nuke R12 的 c331 已按大厅与队友烟雾纠正，c337 对应本回合 T 方第 2 个击杀。两场都已从人工定稿离线同步共享比赛包。
+- 返工只改比赛的 `bundle/script.json`。用 `pov patch` 改字会刷新 `comms_enriched.json`。幅面、字体和镜头共用影院源码，先在 `theater/` 下运行 `npm run build` 与 `npm test`。
+- 从项目根运行 `python scripts/render_nuke_full.py --mode final` 或 `python workspace_data/real_matches/wonderful_jl_mirage/render_match_full.py --mode final`。使用项目虚拟环境的 Python。Mirage 制作脚本随本机素材保存。
+- 工程验收入口为 `python scripts/garden_check.py`。浏览器影院可双击 `theater/Start_Theater.bat` 启动，再导入单场的 `bundle/` 文件夹。
 
-- [制作技能](../cs2studio/skill/SKILL.md)从素材准备、听译、看片走到人工改稿；[比赛包契约](MATCH_BUNDLE_SPEC.md)是 CLI 与影院的共同入口。
-- 三场历史精选、实测片段和逐场误差保存在本地 `workspace_data/real_matches/ACCENT_BENCHMARK.md`。公开首页展示的是 ZywOo Nuke 的实测数字。
+## 项目与发布
+
+- [制作说明](../cs2studio/skill/SKILL.md)、[比赛包契约](MATCH_BUNDLE_SPEC.md)、[中文首页](../README.zh-CN.md)和[英文首页](../README.md)分别提供制作、数据和使用入口。
+- 比赛原件、干轨、全片和投稿素材仅在本机保存。可发布源码按 Git 已跟踪文件及未被忽略的新文件整理，保留 [LICENSE](../LICENSE) 与 [NOTICE](../NOTICE)。
+- 历史提交中存在私人路径与作者元数据。公开历史和[旧仓迁移公告](MIGRATION_NOTICE_OLD_REPO.md)中的链接由维护者决定。

@@ -1,6 +1,30 @@
 """Keep audible calls from the living POV player available for human review."""
+import re
+import unicodedata
+
 from cs2studio.storage import read_json
 from .timeline import _match_pieces
+
+
+_GAP = re.compile(r"[\[【]\s*(?:\.{2,}|…+|unclear|inaudible|unintelligible|"
+                  r"(?:主角|队内)?(?:发言)?待听校|听不清|未辨出)\s*[\]】]", re.IGNORECASE)
+
+
+def has_placeholder(cue):
+    return any(_GAP.search(unicodedata.normalize("NFKC", cue.get(key) or ""))
+               for key in ("raw_text", "en_text", "zh_text"))
+
+
+def flag_placeholders(cue):
+    if has_placeholder(cue):
+        return {**cue, "confidence": "low", "review_required": True}
+    return cue
+
+
+def require_clean(cues):
+    pending = [str(c.get("cue_id", c.get("utt_id", "?"))) for c in cues if has_placeholder(c)]
+    if pending:
+        raise ValueError("洁净导出被残缺占位符阻断，请听校字幕 " + "、".join(dict.fromkeys(pending)))
 
 
 def focus_player(bundle, script):
@@ -20,6 +44,7 @@ def is_loud_live(utt, focus):
 
 def protect(cue, utt, focus):
     """A model can abstain from transcription without removing audible speech."""
+    cue = flag_placeholders(cue)
     if cue.get("human_keep") is False or cue.get("human_verified") or not is_loud_live(utt, focus):
         return cue
     if cue.get("keep", True) and cue.get("zh_text", "").strip() and cue.get("raw_text", "").strip():
@@ -51,9 +76,14 @@ def render_script(bundle, script, segments, review):
     for cue in script["cues"]:
         uid = cue.get("utt_id")
         utt = utterances.get(uid, {})
+        if cue.get("human_keep") is False:
+            cue = {**cue, "keep": False}
         if review:
             cue = protect(cue, utt, focus)
-        if cue.get("review_required") and not cue.get("human_verified"):
+        # Keep incomplete approved lines in the final projection until their actual
+        # screen intervals are known. caption_files rejects any that reach the screen.
+        incomplete_final = not review and has_placeholder(cue)
+        if cue.get("review_required") and not cue.get("human_verified") and not incomplete_final:
             if not review or cue.get("human_keep") is False:
                 cue = {**cue, "keep": False}
             else:

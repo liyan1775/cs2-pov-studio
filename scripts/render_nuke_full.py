@@ -34,7 +34,8 @@ def main():
         print(f"{args.mode} 门禁通过 · {len(cues)}/{len(expected)} 条，20 回合。")
         return
     publish_comms(bundle, script)
-    clean, review, meta = refresh_replay(bundle)
+    # Match the native source and cached body so HUD text is drawn at its delivery size.
+    clean, review, meta = refresh_replay(bundle, review_mode=args.mode == "review", width=1280, height=720)
     start = read_json(folder / "hook_window.json")["hook"]["source_pov_start_sec"]
     print(build_film(folder, args.mode, clean, review, meta, start))
 

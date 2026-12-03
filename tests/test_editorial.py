@@ -34,12 +34,13 @@ def test_patch_accepts_transcript_and_resolves_review(tmp_path, change):
     write_json(path, {"cues": [cue]})
     patch(path, "#c338", **change)
     corrected, = read_json(path)["cues"]
-    assert corrected["confidence"] == "high" and corrected["human_verified"] and corrected["keep"]
-    assert "review_required" not in corrected
+    assert corrected["human_verified"] and corrected["keep"]
     if "raw" in change:
+        assert corrected["confidence"] == "high" and "review_required" not in corrected
         assert corrected["raw_text"] == corrected["en_text"] == change["raw"]
     else:
         assert corrected["zh_text"] == change["zh"] and corrected["raw_text"] == cue["raw_text"]
+        assert corrected["confidence"] == "low" and corrected["review_required"]
     patch(path, "c338", keep=False)
     assert read_json(path)["cues"][0]["human_keep"] is False
     patch(path, "c338", zh="复核完毕")
