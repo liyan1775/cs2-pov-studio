@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cs2-pov-studio"
+version = "0.1.0"
+readme = "README.md"
+license = {file = "LICENSE"}
+description = "CS2 match bundles and bilingual POV editing"
+requires-python = ">=3.12"
+dependencies = ["demoparser2>=0.41,<0.43", "pandas>=2", "numpy>=1.26", "zstandard>=0.22", "PyOgg>=0.6.1a1", "Pillow>=10"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+cs2studio = "cs2studio.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["cs2studio*"]
+
+[tool.setuptools.package-data]
+cs2studio = ["skill/SKILL.md", "pov/*.json", "prep/hud_glyphs.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

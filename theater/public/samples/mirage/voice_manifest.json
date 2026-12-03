@@ -1,0 +1,163 @@
+{
+  "sample_rate": 24000,
+  "channels": 1,
+  "tracks": [
+    {
+      "steamid": "76561199010010000",
+      "display_name": "donk",
+      "wav_path": "voice/76561199010010000.wav",
+      "total_speech_sec": 4.260792,
+      "utterances": [
+        {
+          "utt_id": "r18_u001",
+          "round_num": 18,
+          "steamid": "76561199010010000",
+          "team": "T",
+          "match_start_sec": 0,
+          "match_end_sec": 1.602167,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.602167,
+          "rms_db": -17.2,
+          "speaker_place": "Apartments",
+          "speaker_hp": 100
+        },
+        {
+          "utt_id": "r18_u004",
+          "round_num": 18,
+          "steamid": "76561199010010000",
+          "team": "T",
+          "match_start_sec": 6.75,
+          "match_end_sec": 7.945792,
+          "wav_start_sec": 1.602167,
+          "wav_end_sec": 2.797958,
+          "rms_db": -15.1,
+          "speaker_place": "Apartments",
+          "speaker_hp": 100
+        },
+        {
+          "utt_id": "r18_u008",
+          "round_num": 18,
+          "steamid": "76561199010010000",
+          "team": "T",
+          "match_start_sec": 22,
+          "match_end_sec": 23.462833,
+          "wav_start_sec": 2.797958,
+          "wav_end_sec": 4.260792,
+          "rms_db": -18.0,
+          "speaker_place": "Bench",
+          "speaker_hp": 100
+        }
+      ]
+    },
+    {
+      "steamid": "76561199010010001",
+      "display_name": "chopper",
+      "wav_path": "voice/76561199010010001.wav",
+      "total_speech_sec": 1.265458,
+      "utterances": [
+        {
+          "utt_id": "r18_u002",
+          "round_num": 18,
+          "steamid": "76561199010010001",
+          "team": "T",
+          "match_start_sec": 2.25,
+          "match_end_sec": 3.515458,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.265458,
+          "rms_db": -14.4,
+          "speaker_place": "Apartments",
+          "speaker_hp": 100
+        }
+      ]
+    },
+    {
+      "steamid": "76561199010010002",
+      "display_name": "magixx",
+      "wav_path": "voice/76561199010010002.wav",
+      "total_speech_sec": 2.410167,
+      "utterances": [
+        {
+          "utt_id": "r18_u003",
+          "round_num": 18,
+          "steamid": "76561199010010002",
+          "team": "T",
+          "match_start_sec": 4.8,
+          "match_end_sec": 6.130458,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.330458,
+          "rms_db": -16.2,
+          "speaker_place": "Catwalk",
+          "speaker_hp": 100
+        },
+        {
+          "utt_id": "r18_u005",
+          "round_num": 18,
+          "steamid": "76561199010010002",
+          "team": "T",
+          "match_start_sec": 9,
+          "match_end_sec": 10.079708,
+          "wav_start_sec": 1.330458,
+          "wav_end_sec": 2.410167,
+          "rms_db": -14.3,
+          "speaker_place": "Catwalk",
+          "speaker_hp": 100
+        }
+      ]
+    },
+    {
+      "steamid": "76561199010010004",
+      "display_name": "sh1ro",
+      "wav_path": "voice/76561199010010004.wav",
+      "total_speech_sec": 2.105833,
+      "utterances": [
+        {
+          "utt_id": "r18_u006",
+          "round_num": 18,
+          "steamid": "76561199010010004",
+          "team": "T",
+          "match_start_sec": 14.5,
+          "match_end_sec": 15.851208,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.351208,
+          "rms_db": -18.3,
+          "speaker_place": "Middle",
+          "speaker_hp": 100
+        },
+        {
+          "utt_id": "r18_u009",
+          "round_num": 18,
+          "steamid": "76561199010010004",
+          "team": "T",
+          "match_start_sec": 28.1,
+          "match_end_sec": 28.854625,
+          "wav_start_sec": 1.351208,
+          "wav_end_sec": 2.105833,
+          "rms_db": -16.1,
+          "speaker_place": "Middle",
+          "speaker_hp": 100
+        }
+      ]
+    },
+    {
+      "steamid": "76561199010010006",
+      "display_name": "Cipher",
+      "wav_path": "voice/76561199010010006.wav",
+      "total_speech_sec": 1.557,
+      "utterances": [
+        {
+          "utt_id": "r18_u007",
+          "round_num": 18,
+          "steamid": "76561199010010006",
+          "team": "CT",
+          "match_start_sec": 18,
+          "match_end_sec": 19.557,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.557,
+          "rms_db": -16.0,
+          "speaker_place": "Market",
+          "speaker_hp": 100
+        }
+      ]
+    }
+  ]
+}

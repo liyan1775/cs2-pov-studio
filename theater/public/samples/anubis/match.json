@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "match_id": "studio-reenactment-anubis",
+  "source_demo": "编排教学战局 · 合成英语配音",
+  "map_name": "de_anubis",
+  "tickrate": 64,
+  "duration_sec": 21,
+  "players": [
+    {
+      "steamid": "76561199020010000",
+      "raw_name": "Nilo",
+      "display_name": "Nilo",
+      "team_initial": "T",
+      "kills": 1,
+      "deaths": 0,
+      "assists": 0,
+      "voice_seconds": 3.749917
+    },
+    {
+      "steamid": "76561199020010001",
+      "raw_name": "Vexa",
+      "display_name": "Vexa",
+      "team_initial": "T",
+      "kills": 1,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 5.247625
+    },
+    {
+      "steamid": "76561199020010002",
+      "raw_name": "Fenn",
+      "display_name": "Fenn",
+      "team_initial": "T",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199020010003",
+      "raw_name": "Echo",
+      "display_name": "Echo",
+      "team_initial": "T",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199020010004",
+      "raw_name": "Flux",
+      "display_name": "Flux",
+      "team_initial": "T",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199020010005",
+      "raw_name": "Halo",
+      "display_name": "Halo",
+      "team_initial": "CT",
+      "kills": 1,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 1.198875
+    },
+    {
+      "steamid": "76561199020010006",
+      "raw_name": "Sable",
+      "display_name": "Sable",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199020010007",
+      "raw_name": "Ibis",
+      "display_name": "Ibis",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199020010008",
+      "raw_name": "Pace",
+      "display_name": "Pace",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199020010009",
+      "raw_name": "Lumen",
+      "display_name": "Lumen",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12151a"><title>POV Studio · 战术影院</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+</head><body>
+<header class="topbar"><div class="top-inner"><a class="brand" href="./" aria-label="POV Studio 首页"><img src="/mark.svg" alt=""><b>POV<span>STUDIO</span></b></a><span class="nav-active">战术影院</span><span class="local"><i></i> 本地工作区</span><button id="import" class="top-action"><i data-icon="folder"></i>导入比赛</button><input type="file" webkitdirectory multiple id="folder" hidden></div></header>
+<main>
+<section id="hero" class="hero"><div class="hero-content"><div class="eyebrow"><span id="source-tag">示例战局</span><em></em><span>TACTICAL THEATER</span></div><h1 id="map-title">MIRAGE</h1><div class="hero-sub"><strong id="story-title">正在载入战局…</strong><span id="source-detail"></span></div></div>
+<div class="hero-actions"><button id="opening-hook" class="cover-select" hidden><i data-icon="flag"></i>看片头钩子</button><button id="hero-play" class="hero-play"><i data-icon="play"></i><span>播放回合</span></button><label class="cover-select"><i data-icon="layers"></i><select id="sample" aria-label="切换战局"><option value="mirage">Mirage 示例</option><option value="anubis">Anubis 示例</option></select></label></div></section>
+<div id="notice" role="status" hidden></div>
+<div class="layout">
+<div class="maincol">
+<section class="panel theater" id="theater"><div class="panelbar"><h2><i data-icon="radar"></i>战术雷达</h2><div class="tools"><label id="floor-label" hidden><select id="floor" aria-label="雷达楼层"><option value="auto">自动楼层</option><option value="upper">上层</option><option value="lower">下层</option></select></label><button id="follow" class="tool-text" aria-pressed="false"><i data-icon="focus"></i><span>跟随主角</span></button><button id="full" class="iconbtn" title="全屏雷达" aria-label="全屏雷达"><i data-icon="expand"></i></button></div></div>
+<div class="canvas-wrap"><canvas id="radar" aria-label="战术雷达回放">战术雷达</canvas></div>
+<div class="mapmeta"><div class="lens-switch" role="group" aria-label="雷达镜头"><button id="director" aria-pressed="true"><i data-icon="focus"></i>战术特写</button><button id="overview" aria-pressed="false">全图视角</button></div><div class="legend"><span><b class="dot t"></b>T 进攻</span><span><b class="dot ct"></b>CT 防守</span></div><div class="zoom"><button id="minus" title="缩小" aria-label="缩小">−</button><button id="reset-view" title="重置当前镜头">复位</button><button id="plus" title="放大" aria-label="放大">+</button></div></div>
+<div class="transport"><div class="timeline-head"><div class="round-badge"><i data-icon="flag"></i><select id="round" aria-label="选择回合"></select></div><div class="time"><strong id="elapsed">00:00</strong><span> / </span><span id="duration">00:00</span></div><span class="score" id="score"></span></div>
+<div class="timeline"><div class="timeline-bg" id="timeline-bg"></div><input type="range" id="scrub" min="0" max="1" step="0.01" value="0" aria-label="回放进度"><div id="markers"></div></div>
+<div class="playbar"><button id="play" class="playbtn" aria-label="播放回合" title="播放 / 暂停（空格）"><i data-icon="play"></i></button><div class="skip"><button id="back" title="后退 5 秒" aria-label="后退 5 秒"><i data-icon="back"></i></button><button id="next" title="前进 5 秒" aria-label="前进 5 秒"><i data-icon="next"></i></button></div><select id="rate" aria-label="播放速度"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select><span class="spacer"></span><button id="mute" class="iconbtn" title="静音" aria-label="静音"><i data-icon="volume"></i></button><select id="listen" aria-label="选择监听声道"><option value="all">全部语音</option></select><button class="export" id="export"><i data-icon="download"></i>导出短片</button></div>
+</div></section>
+<details class="panel roster" open><summary><h2><i data-icon="users"></i>选手状态</h2><span><span id="alive"></span> <i data-icon="chevron"></i></span></summary><div class="roster-grid" id="roster"></div></details></div>
+<aside><section class="panel insight"><div class="panelbar"><h2><i data-icon="network"></i>战术解读</h2><span class="section-en">INTEL</span></div><div class="insight-body"><div class="kicker"><i></i> 战术潜台词</div><h3 id="hook-title"></h3><p id="hook-reason"></p><button id="hook-play" class="text-action"><i data-icon="play"></i><span>回看配合</span><time id="hook-range"></time></button></div></section>
+<section class="panel audit"><div class="panelbar"><h2><i data-icon="scan"></i>报点审计</h2><span class="section-en">FACT CHECK</span></div><div id="audit-body"></div></section>
+<section class="panel feed"><div class="panelbar"><h2><i data-icon="wave"></i>通讯记录</h2><span class="section-en" id="cue-count"></span></div><div class="feed-controls"><div class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="检索发言、选手或战术…" aria-label="检索发言、选手或战术"></div><div id="filters" class="filters"></div></div><div id="feed"></div></section></aside></div>
+</main>
+<dialog id="export-dialog"><form method="dialog" novalidate><div class="modal-head"><h2><i data-icon="download"></i>导出高光短片</h2><button class="iconbtn" aria-label="关闭导出窗口" value="close">×</button></div><p>将当前视图、双语气泡、审计标注与选中的语音一起保存为 WebM。</p><label>录制范围<select id="clip-select"></select></label><div class="clip-times"><label>起点（回合秒）<input id="clip-start" type="number" step="any"></label><label>终点（回合秒）<input id="clip-end" type="number" step="any"></label></div><span id="clip-error" role="status"></span><button type="button" id="record" class="primary"><i data-icon="record"></i>开始录制</button></form></dialog>
+<script type="module" src="/src/main.ts"></script></body></html>

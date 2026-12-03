@@ -1,0 +1,206 @@
+{
+  "schema_version": "1.0",
+  "cues": [
+    {
+      "utt_id": "r23_u001",
+      "round_num": 23,
+      "steamid": "76561199020010000",
+      "team": "T",
+      "match_start_sec": 0,
+      "match_end_sec": 1.741458,
+      "cue_id": "c001",
+      "speaker": "Nilo",
+      "raw_text": "Planting for long. Hold the cross.",
+      "zh_text": "下给 B 大，帮我架过点。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "Nilo 把包放在 B 大能看见的一侧。Vexa 守连接，挡住第一名回防。",
+      "partner_steamids": [
+        "76561199020010001"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r23_u002",
+      "round_num": 23,
+      "steamid": "76561199020010001",
+      "team": "T",
+      "match_start_sec": 2.3,
+      "match_end_sec": 3.577083,
+      "cue_id": "c002",
+      "speaker": "Vexa",
+      "raw_text": "One back site. I'm on him.",
+      "zh_text": "包点后有一个，我来处理。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "Vexa 只看包点后方的 Sable。第二名 CT Halo 正从砖墙侧绕进来。",
+      "partner_steamids": [
+        "76561199020010000"
+      ],
+      "evidence_steamids": [
+        "76561199020010006"
+      ],
+      "fact_check": {
+        "claim": "包点后有一人",
+        "truth": "Sable 独自在 Back of B，Halo 仍在砖墙侧。",
+        "verdict": "accurate"
+      }
+    },
+    {
+      "utt_id": "r23_u003",
+      "round_num": 23,
+      "steamid": "76561199020010005",
+      "team": "CT",
+      "match_start_sec": 5,
+      "match_end_sec": 6.198875,
+      "cue_id": "c003",
+      "speaker": "Halo",
+      "raw_text": "I'm in. Watching the pillar.",
+      "zh_text": "进点了，我看柱子。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "Halo 沿砖墙走进 B 点，趁 Vexa 转身向侧面开枪；Nilo 已经退到 B 大。",
+      "partner_steamids": [],
+      "evidence_steamids": [
+        "76561199020010001"
+      ]
+    },
+    {
+      "utt_id": "r23_u004",
+      "round_num": 23,
+      "steamid": "76561199020010001",
+      "team": "T",
+      "match_start_sec": 7.4,
+      "match_end_sec": 8.944083,
+      "cue_id": "c004",
+      "speaker": "Vexa",
+      "raw_text": "Last guy site. Play the bomb.",
+      "zh_text": "最后一个在包点，拖时间。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "Vexa 阵亡后仍可提醒存活队友。1 对 1 残局，Nilo 守住 B 大的包线。",
+      "partner_steamids": [
+        "76561199020010000"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r23_u005",
+      "round_num": 23,
+      "steamid": "76561199020010001",
+      "team": "T",
+      "match_start_sec": 10.75,
+      "match_end_sec": 12.09675,
+      "cue_id": "c005",
+      "speaker": "Vexa",
+      "raw_text": "He's sticking it! Swing now!",
+      "zh_text": "他在一直拆！快拉！",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "第一声拆包只持续 0.50 秒。此刻 Halo 已经离开炸弹、掏枪架 B 大；Nilo 继续等。",
+      "partner_steamids": [
+        "76561199020010000"
+      ],
+      "evidence_steamids": [
+        "76561199020010005"
+      ],
+      "fact_check": {
+        "claim": "CT 正在持续拆包",
+        "truth": "10.00 秒碰包，10.50 秒松手；此刻 Halo 已持 M4 离开包位。",
+        "verdict": "false"
+      }
+    },
+    {
+      "utt_id": "r23_u006",
+      "round_num": 23,
+      "steamid": "76561199020010000",
+      "team": "T",
+      "match_start_sec": 13,
+      "match_end_sec": 14.555708,
+      "cue_id": "c006",
+      "speaker": "Nilo",
+      "raw_text": "No. That's a tap. Wait.",
+      "zh_text": "没拆，他在骗，先等。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "Nilo 没被第一声骗出掩体。雷达上 Halo 的准星架着 B 大，炸弹仍在倒计时。",
+      "partner_steamids": [],
+      "evidence_steamids": [
+        "76561199020010005"
+      ]
+    },
+    {
+      "utt_id": "r23_u007",
+      "round_num": 23,
+      "steamid": "76561199020010001",
+      "team": "T",
+      "match_start_sec": 16.6,
+      "match_end_sec": 17.679708,
+      "cue_id": "c007",
+      "speaker": "Vexa",
+      "raw_text": "Second tap. Now!",
+      "zh_text": "第二声！现在拉！",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "Halo 回到包上重新起拆，Nilo 才从 B 大拉出。第二次起拆给了他确认时机。",
+      "partner_steamids": [
+        "76561199020010000"
+      ],
+      "evidence_steamids": [
+        "76561199020010005"
+      ],
+      "fact_check": {
+        "claim": "CT 再次开始拆包",
+        "truth": "16.50 秒出现第二次起拆，Halo 当时正停在炸弹旁。",
+        "verdict": "accurate"
+      }
+    },
+    {
+      "utt_id": "r23_u008",
+      "round_num": 23,
+      "steamid": "76561199020010000",
+      "team": "T",
+      "match_start_sec": 19,
+      "match_end_sec": 19.45275,
+      "cue_id": "c008",
+      "speaker": "Nilo",
+      "raw_text": "Got him.",
+      "zh_text": "拿下。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "第一声让架枪，第二声才出。Nilo 从 B 大收掉拆包人。",
+      "partner_steamids": [
+        "76561199020010001"
+      ],
+      "evidence_steamids": []
+    }
+  ],
+  "hooks": [
+    {
+      "hook_id": "h01",
+      "round_num": 23,
+      "title": "第一声是假拆，第二声才出",
+      "match_start_sec": 7,
+      "match_end_sec": 19.5,
+      "score": 9.7,
+      "reason": "队友听见起拆催拉 → CT 松手架 B 大 → Nilo 等到第二声收下残局"
+    },
+    {
+      "hook_id": "h02",
+      "round_num": 23,
+      "title": "下给 B 大的包，决定最后一枪",
+      "match_start_sec": 0,
+      "match_end_sec": 7.25,
+      "score": 8.7,
+      "reason": "连接队友换掉包点后守卫，给下包人留下撤到 B 大的时间。"
+    }
+  ]
+}

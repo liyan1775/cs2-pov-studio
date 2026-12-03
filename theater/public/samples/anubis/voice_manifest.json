@@ -1,0 +1,134 @@
+{
+  "sample_rate": 24000,
+  "channels": 1,
+  "tracks": [
+    {
+      "steamid": "76561199020010000",
+      "display_name": "Nilo",
+      "wav_path": "voice/76561199020010000.wav",
+      "total_speech_sec": 3.749917,
+      "utterances": [
+        {
+          "utt_id": "r23_u001",
+          "round_num": 23,
+          "steamid": "76561199020010000",
+          "team": "T",
+          "match_start_sec": 0,
+          "match_end_sec": 1.741458,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.741458,
+          "rms_db": -16.1,
+          "speaker_place": "Bombsite B",
+          "speaker_hp": 100
+        },
+        {
+          "utt_id": "r23_u006",
+          "round_num": 23,
+          "steamid": "76561199020010000",
+          "team": "T",
+          "match_start_sec": 13,
+          "match_end_sec": 14.555708,
+          "wav_start_sec": 1.741458,
+          "wav_end_sec": 3.297167,
+          "rms_db": -17.8,
+          "speaker_place": "Outside Long",
+          "speaker_hp": 100
+        },
+        {
+          "utt_id": "r23_u008",
+          "round_num": 23,
+          "steamid": "76561199020010000",
+          "team": "T",
+          "match_start_sec": 19,
+          "match_end_sec": 19.45275,
+          "wav_start_sec": 3.297167,
+          "wav_end_sec": 3.749917,
+          "rms_db": -16.0,
+          "speaker_place": "Bombsite B",
+          "speaker_hp": 100
+        }
+      ]
+    },
+    {
+      "steamid": "76561199020010001",
+      "display_name": "Vexa",
+      "wav_path": "voice/76561199020010001.wav",
+      "total_speech_sec": 5.247625,
+      "utterances": [
+        {
+          "utt_id": "r23_u002",
+          "round_num": 23,
+          "steamid": "76561199020010001",
+          "team": "T",
+          "match_start_sec": 2.3,
+          "match_end_sec": 3.577083,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.277083,
+          "rms_db": -14.0,
+          "speaker_place": "Connector",
+          "speaker_hp": 100
+        },
+        {
+          "utt_id": "r23_u004",
+          "round_num": 23,
+          "steamid": "76561199020010001",
+          "team": "T",
+          "match_start_sec": 7.4,
+          "match_end_sec": 8.944083,
+          "wav_start_sec": 1.277083,
+          "wav_end_sec": 2.821167,
+          "rms_db": -15.9,
+          "speaker_place": "Bombsite B",
+          "speaker_hp": 0
+        },
+        {
+          "utt_id": "r23_u005",
+          "round_num": 23,
+          "steamid": "76561199020010001",
+          "team": "T",
+          "match_start_sec": 10.75,
+          "match_end_sec": 12.09675,
+          "wav_start_sec": 2.821167,
+          "wav_end_sec": 4.167917,
+          "rms_db": -15.1,
+          "speaker_place": "Bombsite B",
+          "speaker_hp": 0
+        },
+        {
+          "utt_id": "r23_u007",
+          "round_num": 23,
+          "steamid": "76561199020010001",
+          "team": "T",
+          "match_start_sec": 16.6,
+          "match_end_sec": 17.679708,
+          "wav_start_sec": 4.167917,
+          "wav_end_sec": 5.247625,
+          "rms_db": -14.7,
+          "speaker_place": "Bombsite B",
+          "speaker_hp": 0
+        }
+      ]
+    },
+    {
+      "steamid": "76561199020010005",
+      "display_name": "Halo",
+      "wav_path": "voice/76561199020010005.wav",
+      "total_speech_sec": 1.198875,
+      "utterances": [
+        {
+          "utt_id": "r23_u003",
+          "round_num": 23,
+          "steamid": "76561199020010005",
+          "team": "CT",
+          "match_start_sec": 5,
+          "match_end_sec": 6.198875,
+          "wav_start_sec": 0.0,
+          "wav_end_sec": 1.198875,
+          "rms_db": -16.9,
+          "speaker_place": "Bombsite B",
+          "speaker_hp": 100
+        }
+      ]
+    }
+  ]
+}

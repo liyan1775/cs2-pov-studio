@@ -1,0 +1,231 @@
+{
+  "schema_version": "1.0",
+  "cues": [
+    {
+      "utt_id": "r18_u001",
+      "round_num": 18,
+      "steamid": "76561199010010000",
+      "team": "T",
+      "match_start_sec": 0,
+      "match_end_sec": 1.602167,
+      "cue_id": "c001",
+      "speaker": "donk",
+      "raw_text": "Flash me out. Wait for short.",
+      "zh_text": "给我闪，等 B 小到位。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "donk 在二楼出口等；magixx 还在 B 小拐角。两人隔着墙，只有语音能把出点时间对齐。",
+      "partner_steamids": [
+        "76561199010010001",
+        "76561199010010002"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r18_u002",
+      "round_num": 18,
+      "steamid": "76561199010010001",
+      "team": "T",
+      "match_start_sec": 2.25,
+      "match_end_sec": 3.515458,
+      "cue_id": "c002",
+      "speaker": "chopper",
+      "raw_text": "Copy. Flash over van.",
+      "zh_text": "收到，闪货车上空。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "chopper 从二楼后排给闪。4.50 秒闪光在货车前爆开，magixx 同时转过 B 小拐角。",
+      "partner_steamids": [
+        "76561199010010000",
+        "76561199010010002"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r18_u003",
+      "round_num": 18,
+      "steamid": "76561199010010002",
+      "team": "T",
+      "match_start_sec": 4.8,
+      "match_end_sec": 6.130458,
+      "cue_id": "c003",
+      "speaker": "magixx",
+      "raw_text": "Short is out. Swing together.",
+      "zh_text": "B 小出来了，一起拉。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "magixx 从 B 小展开角度，donk 才离开二楼出口；货车守卫必须在两个方向之间选一个。",
+      "partner_steamids": [
+        "76561199010010000",
+        "76561199010010001"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r18_u004",
+      "round_num": 18,
+      "steamid": "76561199010010000",
+      "team": "T",
+      "match_start_sec": 6.75,
+      "match_end_sec": 7.945792,
+      "cue_id": "c004",
+      "speaker": "donk",
+      "raw_text": "Three van. All low!",
+      "zh_text": "货车三个，都大残！",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "donk 只穿中一枪。定格看 Vanta 的血条，再看其余 CT 分散在超市、中路和 A 区。",
+      "partner_steamids": [
+        "76561199010010002"
+      ],
+      "evidence_steamids": [
+        "76561199010010005"
+      ],
+      "fact_check": {
+        "claim": "货车有 3 人，全部大残",
+        "truth": "货车仅 Vanta 1 人，刚吃 22 点伤害，剩 78 HP。",
+        "verdict": "exaggerated"
+      }
+    },
+    {
+      "utt_id": "r18_u005",
+      "round_num": 18,
+      "steamid": "76561199010010002",
+      "team": "T",
+      "match_start_sec": 9,
+      "match_end_sec": 10.079708,
+      "cue_id": "c005",
+      "speaker": "magixx",
+      "raw_text": "One van. Trade off me.",
+      "zh_text": "货车只有一个，跟我补。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "magixx 从侧面看清货车只有 Vanta。12.00 秒，他从 B 小打掉守卫，donk 无需硬冲。",
+      "partner_steamids": [
+        "76561199010010000"
+      ],
+      "evidence_steamids": [
+        "76561199010010005"
+      ],
+      "fact_check": {
+        "claim": "货车只有 1 人",
+        "truth": "Vanta 独守货车，另外四名 CT 都在 B 点外。",
+        "verdict": "accurate"
+      }
+    },
+    {
+      "utt_id": "r18_u006",
+      "round_num": 18,
+      "steamid": "76561199010010004",
+      "team": "T",
+      "match_start_sec": 14.5,
+      "match_end_sec": 15.851208,
+      "cue_id": "c006",
+      "speaker": "sh1ro",
+      "raw_text": "Connector down. Plant for short.",
+      "zh_text": "拱门倒了，包下给 B 小。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "sh1ro 在中路截断第一名回防，zont1x 得以在 B 点停住完成下包。",
+      "partner_steamids": [
+        "76561199010010003"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r18_u007",
+      "round_num": 18,
+      "steamid": "76561199010010006",
+      "team": "CT",
+      "match_start_sec": 18,
+      "match_end_sec": 19.557,
+      "cue_id": "c007",
+      "speaker": "Cipher",
+      "raw_text": "Market door. Wait for the smoke.",
+      "zh_text": "我在超市门，等烟散。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "Cipher 被超市烟隔在门后。另一侧的 zont1x 借这几秒完成下包。",
+      "partner_steamids": [
+        "76561199010010008"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r18_u008",
+      "round_num": 18,
+      "steamid": "76561199010010000",
+      "team": "T",
+      "match_start_sec": 22,
+      "match_end_sec": 23.462833,
+      "cue_id": "c008",
+      "speaker": "donk",
+      "raw_text": "Watch market. I've got bench.",
+      "zh_text": "看超市，我架沙发。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "donk 守住沙发侧，zont1x 回身接住超市方向的补枪。两人把包夹在中间。",
+      "partner_steamids": [
+        "76561199010010003"
+      ],
+      "evidence_steamids": []
+    },
+    {
+      "utt_id": "r18_u009",
+      "round_num": 18,
+      "steamid": "76561199010010004",
+      "team": "T",
+      "match_start_sec": 28.1,
+      "match_end_sec": 28.854625,
+      "cue_id": "c009",
+      "speaker": "sh1ro",
+      "raw_text": "Last down.",
+      "zh_text": "最后一个倒了。",
+      "confidence": "high",
+      "keep": true,
+      "importance": "key",
+      "tactical_note": "sh1ro 在中路截住最后一名回防。B 点队友始终不用离开交叉枪线。",
+      "partner_steamids": [
+        "76561199010010003"
+      ],
+      "evidence_steamids": []
+    }
+  ],
+  "hooks": [
+    {
+      "hook_id": "h01",
+      "round_num": 18,
+      "title": "一颗闪，两路同步出点",
+      "match_start_sec": 0,
+      "match_end_sec": 13,
+      "score": 9.6,
+      "reason": "二楼等 B 小 → 后排补闪 → 两路出点夹住货车"
+    },
+    {
+      "hook_id": "h02",
+      "round_num": 18,
+      "title": "三个大残？货车只有一个人",
+      "match_start_sec": 6.25,
+      "match_end_sec": 12.5,
+      "score": 9.2,
+      "reason": "22 伤害被听成三人大残；B 小的侧面视野给出纠正。"
+    },
+    {
+      "hook_id": "h03",
+      "round_num": 18,
+      "title": "超市被封住的两秒",
+      "match_start_sec": 18,
+      "match_end_sec": 28.5,
+      "score": 8.5,
+      "reason": "超市回防等烟，包点两人借机下包、分开架枪。"
+    }
+  ]
+}

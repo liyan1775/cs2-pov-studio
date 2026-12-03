@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "match_id": "studio-reenactment-mirage",
+  "source_demo": "编排教学战局 · 合成英语配音",
+  "map_name": "de_mirage",
+  "tickrate": 64,
+  "duration_sec": 30,
+  "players": [
+    {
+      "steamid": "76561199010010000",
+      "raw_name": "donk",
+      "display_name": "donk",
+      "team_initial": "T",
+      "kills": 1,
+      "deaths": 0,
+      "assists": 0,
+      "voice_seconds": 4.260792
+    },
+    {
+      "steamid": "76561199010010001",
+      "raw_name": "chopper",
+      "display_name": "chopper",
+      "team_initial": "T",
+      "kills": 0,
+      "deaths": 0,
+      "assists": 0,
+      "voice_seconds": 1.265458
+    },
+    {
+      "steamid": "76561199010010002",
+      "raw_name": "magixx",
+      "display_name": "magixx",
+      "team_initial": "T",
+      "kills": 1,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 2.410167
+    },
+    {
+      "steamid": "76561199010010003",
+      "raw_name": "zont1x",
+      "display_name": "zont1x",
+      "team_initial": "T",
+      "kills": 1,
+      "deaths": 0,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199010010004",
+      "raw_name": "sh1ro",
+      "display_name": "sh1ro",
+      "team_initial": "T",
+      "kills": 2,
+      "deaths": 0,
+      "assists": 0,
+      "voice_seconds": 2.105833
+    },
+    {
+      "steamid": "76561199010010005",
+      "raw_name": "Vanta",
+      "display_name": "Vanta",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199010010006",
+      "raw_name": "Cipher",
+      "display_name": "Cipher",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 1.557
+    },
+    {
+      "steamid": "76561199010010007",
+      "raw_name": "Mica",
+      "display_name": "Mica",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199010010008",
+      "raw_name": "Rook",
+      "display_name": "Rook",
+      "team_initial": "CT",
+      "kills": 1,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    },
+    {
+      "steamid": "76561199010010009",
+      "raw_name": "Vale",
+      "display_name": "Vale",
+      "team_initial": "CT",
+      "kills": 0,
+      "deaths": 1,
+      "assists": 0,
+      "voice_seconds": 0
+    }
+  ]
+}
