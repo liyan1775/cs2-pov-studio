@@ -12,6 +12,8 @@
 
 The image loop is silent. In the film, the opening plays the full 3D encounter with the original mix. Only then does the camera reveal both teams on a **1.5× overhead replay**. Team voices play at natural speed as their bilingual bubbles appear.
 
+Full showcases on Bilibili: [ZywOo (21-12) · Nuke (19:58)](https://www.bilibili.com/video/BV1b5kWzuEE5/) · [w0nderful (26-14) w/jL · Mirage (21:18)](https://www.bilibili.com/video/BV1mekpziEC5/)
+
 ## From the microphone to the edit
 
 - **Pick a match worth translating.** The free, local `core score` command measures live-player talk, teammate responses, overlap and mic quality. It flags recordings with too little in-game communication to teach from, including stacks that may have used an external voice channel.

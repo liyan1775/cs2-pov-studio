@@ -23,4 +23,4 @@
 
 - [制作说明](../cs2studio/skill/SKILL.md)、[比赛包契约](MATCH_BUNDLE_SPEC.md)、[中文首页](../README.zh-CN.md)和[英文首页](../README.md)分别提供制作、数据和使用入口。
 - 比赛原件、干轨、全片和投稿素材仅在本机保存。可发布源码按 Git 已跟踪文件及未被忽略的新文件整理，保留 [LICENSE](../LICENSE) 与 [NOTICE](../NOTICE)。
-- 历史提交中存在私人路径与作者元数据。公开历史和[旧仓迁移公告](MIGRATION_NOTICE_OLD_REPO.md)中的链接由维护者决定。
+- B 站成片已上线并回填至首页与[旧仓迁移公告](MIGRATION_NOTICE_OLD_REPO.md)：ZywOo · Nuke（`BV1b5kWzuEE5`）、w0nderful × jL · Mirage（`BV1mekpziEC5`）。历史提交中的私人路径与公开历史策略由维护者决定。
